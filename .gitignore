@@ -1,0 +1,25 @@
+# Build output
+build/
+build-gui/
+
+# Local databases (they contain real student data)
+data/*.db
+data/*.db-journal
+data/*.db-wal
+data/*.db-shm
+
+# IDE and OS files
+.vs/
+.vscode/
+*.user
+*.suo
+Thumbs.db
+desktop.ini
+
+# Temp files
+*.tmp
+*.log
+
+# Course materials (personal/university files)
+Методические_рекомендации_Курсовая_работа.pdf
+Тема курсовой.txt

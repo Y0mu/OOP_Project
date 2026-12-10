@@ -1,0 +1,13 @@
+student_id;lesson_id;status
+1;1;present
+1;2;present
+1;3;present
+2;1;present
+2;2;absent_unexcused
+2;3;present
+3;1;absent_excused
+3;2;present
+4;4;present
+4;5;present
+5;4;absent_excused
+5;5;present
