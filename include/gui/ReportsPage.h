@@ -33,14 +33,17 @@ private:
     QWidget* createStudentTab();
     QWidget* createGroupTab();
     QWidget* createLessonTab();
+    QWidget* createSubjectTab();
 
     void buildStudentReport();
     void buildGroupReport();
     void buildLessonReport();
+    void buildSubjectReport();
 
     void exportStudentCsv();
     void exportGroupCsv();
     void exportLessonCsv();
+    void exportSubjectCsv();
 
     std::pair<QString, QString> studentPeriod() const;
     std::pair<QString, QString> groupPeriod() const;
@@ -70,6 +73,16 @@ private:
     StatCard* groupAbsent_ = nullptr;
     StatCard* groupPercent_ = nullptr;
     QTableWidget* groupTable_ = nullptr;
+
+    QComboBox* subjectBox_ = nullptr;
+    QComboBox* subjectGroupBox_ = nullptr;
+
+    StatCard* subjectStudents_ = nullptr;
+    StatCard* subjectLessons_ = nullptr;
+    StatCard* subjectPresent_ = nullptr;
+    StatCard* subjectAbsent_ = nullptr;
+    StatCard* subjectPercent_ = nullptr;
+    QTableWidget* subjectTable_ = nullptr;
 
     QComboBox* lessonBox_ = nullptr;
     QLabel* lessonInfo_ = nullptr;

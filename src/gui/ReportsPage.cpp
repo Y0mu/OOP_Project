@@ -4,6 +4,7 @@
 #include "database/DatabaseManager.h"
 #include "domain/Lesson.h"
 #include "domain/Student.h"
+#include "domain/Subject.h"
 #include "domain/Teacher.h"
 #include "gui/GuiHelpers.h"
 #include "gui/Theme.h"
@@ -132,7 +133,7 @@ ReportsPage::ReportsPage(DatabaseManager& database, QWidget* parent)
     auto* header = new PageHeader(
         QStringLiteral("Кабинет пользователя  ›  Отчёты"),
         QStringLiteral("Отчёты"),
-        QStringLiteral("Сводки по студенту, группе и занятию"),
+        QStringLiteral("Сводки по студенту, группе, предмету и занятию"),
         this);
     root->addWidget(header);
 
@@ -141,6 +142,7 @@ ReportsPage::ReportsPage(DatabaseManager& database, QWidget* parent)
     tabs->addTab(createStudentTab(), QStringLiteral("По студенту"));
     tabs->addTab(createGroupTab(), QStringLiteral("По группе"));
     tabs->addTab(createLessonTab(), QStringLiteral("По занятию"));
+    tabs->addTab(createSubjectTab(), QStringLiteral("По предмету"));
     root->addWidget(tabs, 1);
 
     refresh();
@@ -447,6 +449,52 @@ void ReportsPage::refresh() {
         fitComboViewWidth(groupBox_);
     }
 
+    // Groups of the subject report.
+    {
+        const QString previousGroup = comboDataText(subjectGroupBox_);
+        const QSignalBlocker blocker(subjectGroupBox_);
+        subjectGroupBox_->clear();
+        for (const auto& group : collectGroups(database_)) {
+            subjectGroupBox_->addItem(group, group);
+        }
+        const int restored = subjectGroupBox_->findData(previousGroup);
+        subjectGroupBox_->setCurrentIndex(
+            restored >= 0 ? restored : (subjectGroupBox_->count() > 0 ? 0 : -1));
+        fitComboViewWidth(subjectGroupBox_);
+    }
+
+    // Subjects of the subject report.
+    {
+        const QString previousSubject = comboDataText(subjectBox_);
+        const QSignalBlocker blocker(subjectBox_);
+        subjectBox_->clear();
+        for (const auto& entry : database_.getSubjects()) {
+            const QString name = toQString(entry.second->getName());
+            subjectBox_->addItem(name, name);
+        }
+
+        int restored = subjectBox_->findText(previousSubject);
+        if (restored < 0) {
+            // Pick the first subject that has lessons in this group.
+            const QString group = comboDataText(subjectGroupBox_);
+            for (int index = 0; index < subjectBox_->count() && restored < 0;
+                 ++index) {
+                const QString name = subjectBox_->itemText(index);
+                for (const auto& entry : database_.getLessons()) {
+                    const auto& lesson = entry.second;
+                    if (toQString(lesson->getDiscipline()) == name &&
+                        toQString(lesson->getGroupNumber()) == group) {
+                        restored = index;
+                        break;
+                    }
+                }
+            }
+        }
+        subjectBox_->setCurrentIndex(
+            restored >= 0 ? restored : (subjectBox_->count() > 0 ? 0 : -1));
+        fitComboViewWidth(subjectBox_);
+    }
+
     // Lessons.
     {
         const int previousId = lessonBox_->currentData().toInt();
@@ -476,6 +524,7 @@ void ReportsPage::refresh() {
     buildStudentReport();
     buildGroupReport();
     buildLessonReport();
+    buildSubjectReport();
 }
 
 void ReportsPage::showTab(int index) {
@@ -693,6 +742,156 @@ void ReportsPage::buildLessonReport() {
     }
 }
 
+QWidget* ReportsPage::createSubjectTab() {
+    auto* page = new QWidget(this);
+    auto* layout = new QVBoxLayout(page);
+    layout->setContentsMargins(16, 16, 16, 16);
+    layout->setSpacing(14);
+
+    auto* controls = new QHBoxLayout();
+    controls->setSpacing(10);
+
+    subjectBox_ = new QComboBox(page);
+    subjectBox_->setMinimumWidth(320);
+    makeComboSearchable(subjectBox_);
+    controls->addWidget(formField(QStringLiteral("Предмет"), subjectBox_, page), 1);
+
+    subjectGroupBox_ = new QComboBox(page);
+    subjectGroupBox_->setMinimumWidth(180);
+    makeComboSearchable(subjectGroupBox_);
+    controls->addWidget(
+        formField(QStringLiteral("Группа"), subjectGroupBox_, page));
+
+    controls->addStretch();
+
+    auto* buildButton = primaryButton(QStringLiteral("Построить"), page);
+    controls->addWidget(buildButton, 0, Qt::AlignBottom);
+
+    auto* exportButton = ghostButton(QStringLiteral("Экспорт CSV"), page);
+    controls->addWidget(exportButton, 0, Qt::AlignBottom);
+
+    layout->addLayout(controls);
+
+    subjectStudents_ = new StatCard(QStringLiteral("Студентов"), page);
+    subjectLessons_ = new StatCard(QStringLiteral("Занятий"), page);
+    subjectPresent_ = new StatCard(QStringLiteral("Присутствий"), page);
+    subjectAbsent_ = new StatCard(QStringLiteral("Пропусков"), page);
+    subjectPercent_ = new StatCard(QStringLiteral("Посещаемость"), page);
+    layout->addLayout(createStatsRow({subjectStudents_, subjectLessons_,
+                                      subjectPresent_, subjectAbsent_,
+                                      subjectPercent_},
+                                     page));
+
+    subjectTable_ = new QTableWidget(page);
+    subjectTable_->setColumnCount(7);
+    subjectTable_->setHorizontalHeaderLabels(
+        {QStringLiteral("ID"), QStringLiteral("ФИО"),
+         QStringLiteral("Присут."), QStringLiteral("Уваж."),
+         QStringLiteral("Неуваж."), QStringLiteral("Не отмечено"),
+         QStringLiteral("Посещаемость")});
+    configureTable(subjectTable_);
+    {
+        auto* header = subjectTable_->horizontalHeader();
+        header->setSectionResizeMode(0, QHeaderView::Fixed);
+        subjectTable_->setColumnWidth(0, 60);
+        header->setSectionResizeMode(1, QHeaderView::Stretch);
+        const int widths[] = {0, 0, 90, 80, 90, 110, 120};
+        for (int column = 2; column < 7; ++column) {
+            header->setSectionResizeMode(column, QHeaderView::Fixed);
+            subjectTable_->setColumnWidth(column, widths[column]);
+        }
+    }
+    layout->addWidget(subjectTable_, 1);
+
+    connect(subjectBox_, &QComboBox::currentIndexChanged, this,
+            [this](int) { buildSubjectReport(); });
+    connect(subjectGroupBox_, &QComboBox::currentIndexChanged, this,
+            [this](int) { buildSubjectReport(); });
+    connect(subjectBox_->lineEdit(), &QLineEdit::editingFinished, this, [this]() {
+        commitComboText(subjectBox_);
+    });
+    connect(subjectGroupBox_->lineEdit(), &QLineEdit::editingFinished, this,
+            [this]() { commitComboText(subjectGroupBox_); });
+    connect(buildButton, &QPushButton::clicked, this,
+            &ReportsPage::buildSubjectReport);
+    connect(exportButton, &QPushButton::clicked, this,
+            &ReportsPage::exportSubjectCsv);
+
+    return page;
+}
+
+void ReportsPage::buildSubjectReport() {
+    subjectTable_->setRowCount(0);
+
+    const QString subject = comboDataText(subjectBox_);
+    const QString group = comboDataText(subjectGroupBox_);
+    if (subject.isEmpty() || group.isEmpty()) {
+        subjectStudents_->setValue(QStringLiteral("0"));
+        subjectLessons_->setValue(QStringLiteral("0"));
+        subjectPresent_->setValue(QStringLiteral("0"));
+        subjectAbsent_->setValue(QStringLiteral("0"));
+        subjectPercent_->setValue(QStringLiteral("—"));
+        return;
+    }
+
+    // Only the lessons of this subject in this group.
+    std::vector<std::shared_ptr<Lesson>> lessons;
+    for (const auto& entry : database_.getLessons()) {
+        const auto& lesson = entry.second;
+        if (toQString(lesson->getDiscipline()) == subject &&
+            toQString(lesson->getGroupNumber()) == group) {
+            lessons.push_back(lesson);
+        }
+    }
+
+    const auto students = studentsOfGroup(database_, toStdString(group));
+
+    AttendanceStats total;
+    for (const auto& student : students) {
+        const AttendanceStats stats =
+            collectStatistics(database_, *student, lessons);
+
+        total.totalLessons += stats.totalLessons;
+        total.present += stats.present;
+        total.excused += stats.excused;
+        total.unexcused += stats.unexcused;
+        total.notMarked += stats.notMarked;
+
+        const int row = subjectTable_->rowCount();
+        subjectTable_->insertRow(row);
+
+        subjectTable_->setItem(
+            row, 0, makeItem(QString::number(student->getId()), Qt::AlignCenter));
+        subjectTable_->setItem(
+            row, 1, makeItem(toQString(student->getFullName()),
+                             Qt::AlignLeft | Qt::AlignVCenter));
+        subjectTable_->setItem(
+            row, 2, makeItem(QString::number(stats.present), Qt::AlignCenter));
+        subjectTable_->setItem(
+            row, 3, makeItem(QString::number(stats.excused), Qt::AlignCenter));
+        subjectTable_->setItem(
+            row, 4, makeItem(QString::number(stats.unexcused), Qt::AlignCenter));
+        subjectTable_->setItem(
+            row, 5, makeItem(QString::number(stats.notMarked), Qt::AlignCenter));
+
+        auto* percentItem =
+            makeItem(percentText(stats.attendancePercent()), Qt::AlignCenter);
+        if (stats.attendancePercent() < 60.0) {
+            percentItem->setForeground(QColor(theme::absentUnexcused()));
+        } else {
+            percentItem->setForeground(QColor(theme::present()));
+        }
+        subjectTable_->setItem(row, 6, percentItem);
+    }
+
+    subjectStudents_->setValue(QString::number(students.size()));
+    subjectLessons_->setValue(QString::number(lessons.size()));
+    subjectPresent_->setValue(QString::number(total.present));
+    subjectAbsent_->setValue(
+        QString::number(total.excused + total.unexcused));
+    subjectPercent_->setValue(percentText(total.attendancePercent()));
+}
+
 void ReportsPage::exportStudentCsv() {
     exportTableCsv(this, studentTable_, QStringLiteral("student_report.csv"));
 }
@@ -703,6 +902,10 @@ void ReportsPage::exportGroupCsv() {
 
 void ReportsPage::exportLessonCsv() {
     exportTableCsv(this, lessonTable_, QStringLiteral("lesson_report.csv"));
+}
+
+void ReportsPage::exportSubjectCsv() {
+    exportTableCsv(this, subjectTable_, QStringLiteral("subject_report.csv"));
 }
 
 } // namespace attendance::gui
