@@ -98,6 +98,9 @@ public:
                 teacherBox_->findData(lesson->getTeacherId()));
         }
 
+        makeComboSearchable(subjectBox_);
+        makeComboSearchable(teacherBox_);
+
         auto* card = createCard(this);
         auto* form = new QVBoxLayout(card);
         form->setContentsMargins(20, 20, 20, 20);
@@ -127,12 +130,12 @@ public:
 
         auto* saveButton = primaryButton(QStringLiteral("Сохранить"), this);
         connect(saveButton, &QPushButton::clicked, this, [this]() {
-            if (subjectBox_->currentText().trimmed().isEmpty() ||
+            if (comboText(subjectBox_).isEmpty() ||
                 groupBox_->currentText().trimmed().isEmpty() ||
-                teacherBox_->currentIndex() < 0) {
+                comboId(teacherBox_) <= 0) {
                 QMessageBox::warning(this, QStringLiteral("Проверьте данные"),
                                      QStringLiteral("Выберите предмет, группу "
-                                                    "и преподавателя."));
+                                                    "и преподавателя из списка."));
                 return;
             }
             accept();
@@ -149,13 +152,13 @@ public:
     QString date() const {
         return dateEdit_->date().toString(QStringLiteral("yyyy-MM-dd"));
     }
-    QString discipline() const { return subjectBox_->currentText().trimmed(); }
+    QString discipline() const { return comboText(subjectBox_); }
     QString topic() const { return topicEdit_->text().trimmed(); }
     LessonType type() const {
         return static_cast<LessonType>(typeBox_->currentData().toInt());
     }
     QString group() const { return groupBox_->currentText().trimmed(); }
-    int teacherId() const { return teacherBox_->currentData().toInt(); }
+    int teacherId() const { return comboId(teacherBox_); }
 
 private:
     DatabaseManager& database_;

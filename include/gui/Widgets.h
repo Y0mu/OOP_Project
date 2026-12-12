@@ -2,7 +2,10 @@
 
 #include "gui/Theme.h"
 
+#include <QAbstractItemView>
 #include <QColor>
+#include <QComboBox>
+#include <QCompleter>
 #include <QFrame>
 #include <QHBoxLayout>
 #include <QLabel>
@@ -11,6 +14,67 @@
 #include <QWidget>
 
 namespace attendance::gui {
+
+// Small searchable combo: 5 visible rows with a scrollbar,
+// typing filters the list by any part of the text.
+inline void makeComboSearchable(QComboBox* combo, int visibleRows = 5) {
+    combo->setEditable(true);
+    combo->setInsertPolicy(QComboBox::NoInsert);
+    combo->setMaxVisibleItems(visibleRows);
+    combo->setPlaceholderText(QStringLiteral("Начните вводить..."));
+
+    if (QCompleter* completer = combo->completer()) {
+        completer->setCaseSensitivity(Qt::CaseInsensitive);
+        completer->setFilterMode(Qt::MatchContains);
+        completer->setCompletionMode(QCompleter::PopupCompletion);
+        if (QAbstractItemView* popup = completer->popup()) {
+            popup->setMaximumHeight(visibleRows * 24 + 8);
+        }
+    }
+}
+
+// Finds the item that matches the typed text:
+// exact match first, then a single partial match.
+// Returns -1 when nothing matches.
+inline int findComboIndex(const QComboBox* combo) {
+    const QString typed = combo->currentText().trimmed();
+    if (typed.isEmpty()) {
+        return -1;
+    }
+
+    const int current = combo->currentIndex();
+    if (current >= 0 && combo->itemText(current) == combo->currentText()) {
+        return current;
+    }
+
+    const int exact = combo->findText(typed, Qt::MatchFixedString);
+    if (exact >= 0) {
+        return exact;
+    }
+
+    int partial = -1;
+    for (int index = 0; index < combo->count(); ++index) {
+        if (combo->itemText(index).contains(typed, Qt::CaseInsensitive)) {
+            if (partial >= 0) {
+                return -1;  // several matches, ask to type more
+            }
+            partial = index;
+        }
+    }
+    return partial;
+}
+
+// Id stored in the resolved item, or -1.
+inline int comboId(const QComboBox* combo) {
+    const int index = findComboIndex(combo);
+    return index < 0 ? -1 : combo->itemData(index).toInt();
+}
+
+// Canonical text of the resolved item, or empty string.
+inline QString comboText(const QComboBox* combo) {
+    const int index = findComboIndex(combo);
+    return index < 0 ? QString() : combo->itemText(index);
+}
 
 // Page header: breadcrumb, title, subtitle
 // and space for action buttons.

@@ -143,6 +143,9 @@ void CreateAttendanceDialog::fillReferenceData() {
                              teacher->getId());
     }
 
+    makeComboSearchable(subjectBox_);
+    makeComboSearchable(teacherBox_);
+
     const bool ready = !groups.isEmpty() && teacherBox_->count() > 0 &&
                        subjectBox_->count() > 0;
     if (!ready) {
@@ -158,24 +161,25 @@ LessonType CreateAttendanceDialog::selectedType() const {
 }
 
 void CreateAttendanceDialog::submit() {
-    const QString discipline = subjectBox_->currentText().trimmed();
+    const QString discipline = comboText(subjectBox_);
     const QString group = groupBox_->currentText().trimmed();
     const QString topic = topicEdit_->text().trimmed();
     const QString date = dateEdit_->date().toString(QStringLiteral("yyyy-MM-dd"));
+    const int teacherId = comboId(teacherBox_);
 
     if (group.isEmpty()) {
         QMessageBox::warning(this, QStringLiteral("Проверьте данные"),
                              QStringLiteral("Выберите учебную группу."));
         return;
     }
-    if (teacherBox_->currentIndex() < 0) {
+    if (teacherId <= 0) {
         QMessageBox::warning(this, QStringLiteral("Проверьте данные"),
-                             QStringLiteral("Выберите преподавателя."));
+                             QStringLiteral("Выберите преподавателя из списка."));
         return;
     }
     if (discipline.isEmpty()) {
         QMessageBox::warning(this, QStringLiteral("Проверьте данные"),
-                             QStringLiteral("Выберите предмет."));
+                             QStringLiteral("Выберите предмет из списка."));
         return;
     }
 
@@ -202,7 +206,7 @@ void CreateAttendanceDialog::submit() {
             toStdString(topic),
             selectedType(),
             toStdString(group),
-            teacherBox_->currentData().toInt());
+            teacherId);
 
         createdLessonId_ = lesson->getId();
         accept();
@@ -326,18 +330,21 @@ void ScheduleImportDialog::fillReferenceData() {
         teacherBox_->addItem(toQString(entry.second->getFullName()),
                              entry.second->getId());
     }
+
+    makeComboSearchable(subjectBox_);
+    makeComboSearchable(teacherBox_);
 }
 
 void ScheduleImportDialog::createSeries() {
-    const QString discipline = subjectBox_->currentText().trimmed();
+    const QString discipline = comboText(subjectBox_);
     const QString group = groupBox_->currentText().trimmed();
     const QString topicPrefix = topicEdit_->text().trimmed();
+    const int teacherId = comboId(teacherBox_);
 
-    if (discipline.isEmpty() || group.isEmpty() ||
-        teacherBox_->currentIndex() < 0) {
+    if (discipline.isEmpty() || group.isEmpty() || teacherId <= 0) {
         QMessageBox::warning(
             this, QStringLiteral("Проверьте данные"),
-            QStringLiteral("Выберите предмет, группу и преподавателя."));
+            QStringLiteral("Выберите предмет, группу и преподавателя из списка."));
         return;
     }
 
@@ -351,7 +358,6 @@ void ScheduleImportDialog::createSeries() {
 
     const int weeks = weeksSpin_->value();
     const auto type = static_cast<LessonType>(typeBox_->currentData().toInt());
-    const int teacherId = teacherBox_->currentData().toInt();
 
     int created = 0;
     int skipped = 0;

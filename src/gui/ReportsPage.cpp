@@ -157,6 +157,7 @@ QWidget* ReportsPage::createStudentTab() {
     studentBox_ = new QComboBox(page);
     studentBox_->setMinimumWidth(280);
     controls->addWidget(formField(QStringLiteral("Студент"), studentBox_, page));
+    makeComboSearchable(studentBox_);
 
     studentWholePeriod_ = new QCheckBox(QStringLiteral("Весь период"), page);
     studentWholePeriod_->setChecked(true);
@@ -400,7 +401,7 @@ std::pair<QString, QString> ReportsPage::groupPeriod() const {
 void ReportsPage::refresh() {
     // Students.
     {
-        const int previousId = studentBox_->currentData().toInt();
+        const int previousId = comboId(studentBox_);
         const QSignalBlocker blocker(studentBox_);
         studentBox_->clear();
 
@@ -418,6 +419,8 @@ void ReportsPage::refresh() {
         }
         if (restoreIndex >= 0) {
             studentBox_->setCurrentIndex(restoreIndex);
+        } else if (studentBox_->count() > 0) {
+            studentBox_->setCurrentIndex(0);
         }
     }
 
@@ -472,7 +475,7 @@ void ReportsPage::showTab(int index) {
 void ReportsPage::buildStudentReport() {
     studentTable_->setRowCount(0);
 
-    const int studentId = studentBox_->currentData().toInt();
+    const int studentId = comboId(studentBox_);
     if (studentId <= 0) {
         studentTotal_->setValue(QStringLiteral("0"));
         studentPresent_->setValue(QStringLiteral("0"));
