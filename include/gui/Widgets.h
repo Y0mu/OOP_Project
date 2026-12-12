@@ -6,10 +6,12 @@
 #include <QColor>
 #include <QComboBox>
 #include <QCompleter>
+#include <QEvent>
 #include <QFontMetrics>
 #include <QFrame>
 #include <QHBoxLayout>
 #include <QLabel>
+#include <QLineEdit>
 #include <QPushButton>
 #include <QVBoxLayout>
 #include <QWidget>
@@ -30,8 +32,63 @@ inline void fitComboViewWidth(QComboBox* combo) {
     for (int index = 0; index < combo->count(); ++index) {
         textWidth = std::max(textWidth, metrics.horizontalAdvance(combo->itemText(index)));
     }
-    combo->view()->setMinimumWidth(textWidth + 28);
+
+    const int width = textWidth + 28;
+    combo->view()->setMinimumWidth(width);
 }
+
+// Opens the whole list when the field is clicked.
+// Typing then narrows the list down.
+class ComboListOnClick final : public QObject {
+public:
+    ComboListOnClick(QComboBox* combo, int visibleRows)
+        : QObject(combo), combo_(combo), visibleRows_(visibleRows) {}
+
+protected:
+    bool eventFilter(QObject* watched, QEvent* event) override {
+        if (event->type() == QEvent::MouseButtonRelease) {
+            showAll();
+        }
+        return QObject::eventFilter(watched, event);
+    }
+
+private:
+    void showAll() {
+        QCompleter* completer = combo_->completer();
+        if (completer == nullptr) {
+            return;
+        }
+
+        // complete() creates and shows the popup with every item.
+        completer->setCompletionPrefix(QString());
+        completer->complete();
+
+        QAbstractItemView* popup = completer->popup();
+        if (popup == nullptr) {
+            return;
+        }
+
+        // Wide enough for the longest item and only a few rows high.
+        const QFontMetrics metrics(combo_->font());
+        int textWidth = 0;
+        for (int index = 0; index < combo_->count(); ++index) {
+            textWidth = std::max(textWidth,
+                                 metrics.horizontalAdvance(combo_->itemText(index)));
+        }
+        if (textWidth > 0) {
+            popup->setMinimumWidth(textWidth + 28);
+        }
+
+        int rowHeight = popup->sizeHintForRow(0);
+        if (rowHeight <= 0) {
+            rowHeight = metrics.height() + 4;
+        }
+        popup->setMaximumHeight(visibleRows_ * rowHeight + 6);
+    }
+
+    QComboBox* combo_;
+    int visibleRows_;
+};
 
 // Small searchable combo: 5 visible rows with a scrollbar,
 // typing filters the list by any part of the text.
@@ -47,14 +104,10 @@ inline void makeComboSearchable(QComboBox* combo, int visibleRows = 5) {
         completer->setCaseSensitivity(Qt::CaseInsensitive);
         completer->setFilterMode(Qt::MatchContains);
         completer->setCompletionMode(QCompleter::PopupCompletion);
-        if (QAbstractItemView* popup = completer->popup()) {
-            // Same height as the list of the combo itself.
-            int rowHeight = popup->sizeHintForRow(0);
-            if (rowHeight <= 0) {
-                rowHeight = combo->fontMetrics().height() + 4;
-            }
-            popup->setMaximumHeight(visibleRows * rowHeight + 6);
-        }
+    }
+
+    if (QLineEdit* edit = combo->lineEdit()) {
+        edit->installEventFilter(new ComboListOnClick(combo, visibleRows));
     }
 }
 
