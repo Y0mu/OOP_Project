@@ -6,12 +6,15 @@
 #include <QColor>
 #include <QComboBox>
 #include <QCompleter>
+#include <QFontMetrics>
 #include <QFrame>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QPushButton>
 #include <QVBoxLayout>
 #include <QWidget>
+
+#include <algorithm>
 
 namespace attendance::gui {
 
@@ -22,6 +25,16 @@ inline void makeComboSearchable(QComboBox* combo, int visibleRows = 5) {
     combo->setInsertPolicy(QComboBox::NoInsert);
     combo->setMaxVisibleItems(visibleRows);
     combo->setPlaceholderText(QStringLiteral("Начните вводить..."));
+
+    // Wide enough for the longest item, so names are not cut.
+    const QFontMetrics metrics(combo->font());
+    int textWidth = 0;
+    for (int index = 0; index < combo->count(); ++index) {
+        textWidth = std::max(textWidth, metrics.horizontalAdvance(combo->itemText(index)));
+    }
+    if (textWidth > 0) {
+        combo->view()->setMinimumWidth(textWidth + 28);
+    }
 
     if (QCompleter* completer = combo->completer()) {
         completer->setCaseSensitivity(Qt::CaseInsensitive);
@@ -74,6 +87,12 @@ inline int comboId(const QComboBox* combo) {
 inline QString comboText(const QComboBox* combo) {
     const int index = findComboIndex(combo);
     return index < 0 ? QString() : combo->itemText(index);
+}
+
+// Leaves the combo empty, so clicking it shows the whole list.
+inline void clearComboSelection(QComboBox* combo) {
+    combo->setCurrentIndex(-1);
+    combo->setEditText(QString());
 }
 
 // Page header: breadcrumb, title, subtitle

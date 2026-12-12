@@ -145,6 +145,8 @@ void CreateAttendanceDialog::fillReferenceData() {
 
     makeComboSearchable(subjectBox_);
     makeComboSearchable(teacherBox_);
+    clearComboSelection(subjectBox_);
+    clearComboSelection(teacherBox_);
 
     const bool ready = !groups.isEmpty() && teacherBox_->count() > 0 &&
                        subjectBox_->count() > 0;
@@ -333,6 +335,8 @@ void ScheduleImportDialog::fillReferenceData() {
 
     makeComboSearchable(subjectBox_);
     makeComboSearchable(teacherBox_);
+    clearComboSelection(subjectBox_);
+    clearComboSelection(teacherBox_);
 }
 
 void ScheduleImportDialog::createSeries() {

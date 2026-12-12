@@ -100,6 +100,10 @@ public:
 
         makeComboSearchable(subjectBox_);
         makeComboSearchable(teacherBox_);
+        if (!lesson) {
+            clearComboSelection(subjectBox_);
+            clearComboSelection(teacherBox_);
+        }
 
         auto* card = createCard(this);
         auto* form = new QVBoxLayout(card);
