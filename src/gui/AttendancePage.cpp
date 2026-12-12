@@ -16,6 +16,7 @@
 #include <QComboBox>
 #include <QHBoxLayout>
 #include <QLabel>
+#include <QLineEdit>
 #include <QMessageBox>
 #include <QPushButton>
 #include <QScrollArea>
@@ -76,9 +77,13 @@ AttendancePage::AttendancePage(DatabaseManager& database, QWidget* parent)
     filters->addWidget(mutedLabel(QStringLiteral("Группа"), card));
     groupBox_ = new QComboBox(card);
     groupBox_->setMinimumWidth(140);
+    makeComboSearchable(groupBox_);
     connect(groupBox_, &QComboBox::currentIndexChanged, this, [this](int) {
         rebuildDisciplineBox();
         refresh();
+    });
+    connect(groupBox_->lineEdit(), &QLineEdit::editingFinished, this, [this]() {
+        commitComboText(groupBox_);
     });
     filters->addWidget(groupBox_);
 
@@ -86,9 +91,12 @@ AttendancePage::AttendancePage(DatabaseManager& database, QWidget* parent)
     filters->addWidget(mutedLabel(QStringLiteral("Предмет"), card));
     disciplineBox_ = new QComboBox(card);
     disciplineBox_->setMinimumWidth(260);
+    makeComboSearchable(disciplineBox_);
     connect(disciplineBox_, &QComboBox::currentIndexChanged, this, [this](int) {
         refresh();
     });
+    connect(disciplineBox_->lineEdit(), &QLineEdit::editingFinished, this,
+            [this]() { commitComboText(disciplineBox_); });
     filters->addWidget(disciplineBox_);
 
     filters->addStretch();
@@ -140,14 +148,11 @@ AttendancePage::AttendancePage(DatabaseManager& database, QWidget* parent)
 }
 
 QString AttendancePage::currentGroup() const {
-    return groupBox_->currentData().toString();
+    return comboDataText(groupBox_);
 }
 
 QString AttendancePage::currentDiscipline() const {
-    if (disciplineBox_->currentIndex() <= 0) {
-        return QString();
-    }
-    return disciplineBox_->currentData().toString();
+    return comboDataText(disciplineBox_);
 }
 
 void AttendancePage::rebuildGroupBox() {
@@ -169,9 +174,8 @@ void AttendancePage::rebuildGroupBox() {
     }
 
     const int restored = groupBox_->findData(previous);
-    if (restored >= 0) {
-        groupBox_->setCurrentIndex(restored);
-    }
+    groupBox_->setCurrentIndex(restored >= 0 ? restored : 0);
+    fitComboViewWidth(groupBox_);
 }
 
 void AttendancePage::rebuildDisciplineBox() {
@@ -196,7 +200,7 @@ void AttendancePage::rebuildDisciplineBox() {
         existing.append(disciplineBox_->itemData(index).toString());
     }
 
-    if (disciplines == existing) {
+    if (disciplineBox_->count() > 0 && disciplines == existing) {
         return;
     }
 
@@ -210,6 +214,7 @@ void AttendancePage::rebuildDisciplineBox() {
 
     const int restored = disciplineBox_->findData(previous);
     disciplineBox_->setCurrentIndex(restored >= 0 ? restored : 0);
+    fitComboViewWidth(disciplineBox_);
 }
 
 void AttendancePage::refresh() {

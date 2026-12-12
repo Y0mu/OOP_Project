@@ -78,7 +78,7 @@ CreateAttendanceDialog::CreateAttendanceDialog(DatabaseManager& database,
     subjectBox_->setMinimumWidth(220);
 
     groupBox_ = new QComboBox(card);
-    groupBox_->setMinimumWidth(150);
+    groupBox_->setMinimumWidth(180);
 
     typeBox_ = createTypeBox(card);
 
@@ -144,8 +144,10 @@ void CreateAttendanceDialog::fillReferenceData() {
     }
 
     makeComboSearchable(subjectBox_);
+    makeComboSearchable(groupBox_);
     makeComboSearchable(teacherBox_);
     clearComboSelection(subjectBox_);
+    clearComboSelection(groupBox_);
     clearComboSelection(teacherBox_);
 
     const bool ready = !groups.isEmpty() && teacherBox_->count() > 0 &&
@@ -164,7 +166,7 @@ LessonType CreateAttendanceDialog::selectedType() const {
 
 void CreateAttendanceDialog::submit() {
     const QString discipline = comboText(subjectBox_);
-    const QString group = groupBox_->currentText().trimmed();
+    const QString group = comboText(groupBox_);
     const QString topic = topicEdit_->text().trimmed();
     const QString date = dateEdit_->date().toString(QStringLiteral("yyyy-MM-dd"));
     const int teacherId = comboId(teacherBox_);
@@ -257,6 +259,7 @@ ScheduleImportDialog::ScheduleImportDialog(DatabaseManager& database,
 
     subjectBox_ = new QComboBox(card);
     groupBox_ = new QComboBox(card);
+    groupBox_->setMinimumWidth(180);
     typeBox_ = createTypeBox(card);
 
     teacherBox_ = new QComboBox(card);
@@ -334,14 +337,16 @@ void ScheduleImportDialog::fillReferenceData() {
     }
 
     makeComboSearchable(subjectBox_);
+    makeComboSearchable(groupBox_);
     makeComboSearchable(teacherBox_);
     clearComboSelection(subjectBox_);
+    clearComboSelection(groupBox_);
     clearComboSelection(teacherBox_);
 }
 
 void ScheduleImportDialog::createSeries() {
     const QString discipline = comboText(subjectBox_);
-    const QString group = groupBox_->currentText().trimmed();
+    const QString group = comboText(groupBox_);
     const QString topicPrefix = topicEdit_->text().trimmed();
     const int teacherId = comboId(teacherBox_);
 

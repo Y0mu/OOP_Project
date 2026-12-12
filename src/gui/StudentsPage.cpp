@@ -52,9 +52,13 @@ public:
         nameEdit_->setPlaceholderText(QStringLiteral("Фамилия Имя Отчество"));
 
         groupBox_ = new QComboBox(this);
-        groupBox_->setEditable(true);
         groupBox_->addItems(groups);
-        groupBox_->setCurrentText(group);
+        makeComboSearchable(groupBox_);
+        if (!group.isEmpty()) {
+            groupBox_->setCurrentText(group);
+        } else {
+            clearComboSelection(groupBox_);
+        }
 
         auto* card = createCard(this);
         auto* form = new QVBoxLayout(card);
@@ -135,8 +139,11 @@ StudentsPage::StudentsPage(DatabaseManager& database, QWidget* parent)
 
     groupFilterBox_ = new QComboBox(card);
     groupFilterBox_->setMinimumWidth(150);
+    makeComboSearchable(groupFilterBox_);
     connect(groupFilterBox_, &QComboBox::currentIndexChanged, this,
             [this](int) { refresh(); });
+    connect(groupFilterBox_->lineEdit(), &QLineEdit::editingFinished, this,
+            [this]() { commitComboText(groupFilterBox_); });
     toolbar->addWidget(groupFilterBox_);
 
     toolbar->addStretch();
@@ -200,7 +207,7 @@ StudentsPage::StudentsPage(DatabaseManager& database, QWidget* parent)
 
 void StudentsPage::refresh() {
     // Rebuild the group filter and keep the choice.
-    const QString previousGroup = groupFilterBox_->currentData().toString();
+    const QString previousGroup = comboDataText(groupFilterBox_);
     const QStringList groups = collectGroups(database_);
 
     QStringList existing;
@@ -217,11 +224,12 @@ void StudentsPage::refresh() {
         }
         const int restored = groupFilterBox_->findData(previousGroup);
         groupFilterBox_->setCurrentIndex(restored >= 0 ? restored : 0);
+        fitComboViewWidth(groupFilterBox_);
     }
 
     const int selectedId = selectedStudentId();
     const QString search = searchEdit_->text().trimmed();
-    const QString groupFilter = groupFilterBox_->currentData().toString();
+    const QString groupFilter = comboDataText(groupFilterBox_);
 
     table_->setRowCount(0);
 

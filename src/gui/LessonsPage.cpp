@@ -81,12 +81,15 @@ public:
         }
 
         groupBox_ = new QComboBox(this);
-        groupBox_->setEditable(true);
         for (const auto& group : collectGroups(database_)) {
             groupBox_->addItem(group);
         }
-        groupBox_->setCurrentText(
-            lesson ? toQString(lesson->getGroupNumber()) : QString());
+        makeComboSearchable(groupBox_);
+        if (lesson) {
+            groupBox_->setCurrentText(toQString(lesson->getGroupNumber()));
+        } else {
+            clearComboSelection(groupBox_);
+        }
 
         teacherBox_ = new QComboBox(this);
         for (const auto& entry : database_.getTeachers()) {
@@ -206,8 +209,11 @@ LessonsPage::LessonsPage(DatabaseManager& database, QWidget* parent)
 
     groupFilterBox_ = new QComboBox(card);
     groupFilterBox_->setMinimumWidth(150);
+    makeComboSearchable(groupFilterBox_);
     connect(groupFilterBox_, &QComboBox::currentIndexChanged, this,
             [this](int) { refresh(); });
+    connect(groupFilterBox_->lineEdit(), &QLineEdit::editingFinished, this,
+            [this]() { commitComboText(groupFilterBox_); });
     toolbar->addWidget(groupFilterBox_);
 
     searchEdit_ = new QLineEdit(card);
@@ -290,7 +296,7 @@ LessonsPage::LessonsPage(DatabaseManager& database, QWidget* parent)
 
 void LessonsPage::refresh() {
     // Group filter.
-    const QString previousGroup = groupFilterBox_->currentData().toString();
+    const QString previousGroup = comboDataText(groupFilterBox_);
     const QStringList groups = collectGroups(database_);
 
     QStringList existing;
@@ -307,10 +313,11 @@ void LessonsPage::refresh() {
         }
         const int restored = groupFilterBox_->findData(previousGroup);
         groupFilterBox_->setCurrentIndex(restored >= 0 ? restored : 0);
+        fitComboViewWidth(groupFilterBox_);
     }
 
     const int selectedId = selectedLessonId();
-    const QString groupFilter = groupFilterBox_->currentData().toString();
+    const QString groupFilter = comboDataText(groupFilterBox_);
     const QString search = searchEdit_->text().trimmed();
 
     table_->setRowCount(0);

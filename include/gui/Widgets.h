@@ -18,6 +18,21 @@
 
 namespace attendance::gui {
 
+// Widens the drop-down list so the longest item fits without cutting.
+// Call it again after the list was refilled with new items.
+inline void fitComboViewWidth(QComboBox* combo) {
+    if (combo->count() == 0) {
+        return;
+    }
+
+    const QFontMetrics metrics(combo->font());
+    int textWidth = 0;
+    for (int index = 0; index < combo->count(); ++index) {
+        textWidth = std::max(textWidth, metrics.horizontalAdvance(combo->itemText(index)));
+    }
+    combo->view()->setMinimumWidth(textWidth + 28);
+}
+
 // Small searchable combo: 5 visible rows with a scrollbar,
 // typing filters the list by any part of the text.
 inline void makeComboSearchable(QComboBox* combo, int visibleRows = 5) {
@@ -26,22 +41,19 @@ inline void makeComboSearchable(QComboBox* combo, int visibleRows = 5) {
     combo->setMaxVisibleItems(visibleRows);
     combo->setPlaceholderText(QStringLiteral("Начните вводить..."));
 
-    // Wide enough for the longest item, so names are not cut.
-    const QFontMetrics metrics(combo->font());
-    int textWidth = 0;
-    for (int index = 0; index < combo->count(); ++index) {
-        textWidth = std::max(textWidth, metrics.horizontalAdvance(combo->itemText(index)));
-    }
-    if (textWidth > 0) {
-        combo->view()->setMinimumWidth(textWidth + 28);
-    }
+    fitComboViewWidth(combo);
 
     if (QCompleter* completer = combo->completer()) {
         completer->setCaseSensitivity(Qt::CaseInsensitive);
         completer->setFilterMode(Qt::MatchContains);
         completer->setCompletionMode(QCompleter::PopupCompletion);
         if (QAbstractItemView* popup = completer->popup()) {
-            popup->setMaximumHeight(visibleRows * 24 + 8);
+            // Same height as the list of the combo itself.
+            int rowHeight = popup->sizeHintForRow(0);
+            if (rowHeight <= 0) {
+                rowHeight = combo->fontMetrics().height() + 4;
+            }
+            popup->setMaximumHeight(visibleRows * rowHeight + 6);
         }
     }
 }
@@ -89,10 +101,37 @@ inline QString comboText(const QComboBox* combo) {
     return index < 0 ? QString() : combo->itemText(index);
 }
 
+// Data of the resolved item as text.
+// If the typed text does not match anything, the current item is used.
+inline QString comboDataText(const QComboBox* combo) {
+    int index = findComboIndex(combo);
+    if (index < 0) {
+        index = combo->currentIndex();
+    }
+    return index < 0 ? QString() : combo->itemData(index).toString();
+}
+
 // Leaves the combo empty, so clicking it shows the whole list.
 inline void clearComboSelection(QComboBox* combo) {
     combo->setCurrentIndex(-1);
     combo->setEditText(QString());
+}
+
+// After typing, picks the item that matches the typed text.
+// If nothing matches, the text is set back to the current item.
+inline void commitComboText(QComboBox* combo) {
+    const int index = findComboIndex(combo);
+    if (index >= 0) {
+        if (index != combo->currentIndex()) {
+            combo->setCurrentIndex(index);
+        }
+        return;
+    }
+
+    const int current = combo->currentIndex();
+    if (current >= 0 && combo->currentText() != combo->itemText(current)) {
+        combo->setEditText(combo->itemText(current));
+    }
 }
 
 // Page header: breadcrumb, title, subtitle

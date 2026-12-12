@@ -18,6 +18,7 @@
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QLabel>
+#include <QLineEdit>
 #include <QMessageBox>
 #include <QPushButton>
 #include <QSignalBlocker>
@@ -249,6 +250,7 @@ QWidget* ReportsPage::createGroupTab() {
 
     groupBox_ = new QComboBox(page);
     groupBox_->setMinimumWidth(180);
+    makeComboSearchable(groupBox_);
     controls->addWidget(formField(QStringLiteral("Группа"), groupBox_, page));
 
     groupWholePeriod_ = new QCheckBox(QStringLiteral("Весь период"), page);
@@ -310,6 +312,9 @@ QWidget* ReportsPage::createGroupTab() {
 
     connect(groupBox_, &QComboBox::currentIndexChanged, this,
             [this](int) { buildGroupReport(); });
+    connect(groupBox_->lineEdit(), &QLineEdit::editingFinished, this, [this]() {
+        commitComboText(groupBox_);
+    });
     connect(groupWholePeriod_, &QCheckBox::toggled, this, [this](bool checked) {
         groupFrom_->setEnabled(!checked);
         groupTo_->setEnabled(!checked);
@@ -338,6 +343,7 @@ QWidget* ReportsPage::createLessonTab() {
 
     lessonBox_ = new QComboBox(page);
     lessonBox_->setMinimumWidth(420);
+    makeComboSearchable(lessonBox_);
     controls->addWidget(formField(QStringLiteral("Занятие"), lessonBox_, page), 1);
 
     auto* buildButton = primaryButton(QStringLiteral("Построить"), page);
@@ -374,6 +380,9 @@ QWidget* ReportsPage::createLessonTab() {
 
     connect(lessonBox_, &QComboBox::currentIndexChanged, this,
             [this](int) { buildLessonReport(); });
+    connect(lessonBox_->lineEdit(), &QLineEdit::editingFinished, this, [this]() {
+        commitComboText(lessonBox_);
+    });
     connect(buildButton, &QPushButton::clicked, this,
             &ReportsPage::buildLessonReport);
     connect(exportButton, &QPushButton::clicked, this,
@@ -422,11 +431,12 @@ void ReportsPage::refresh() {
         } else if (studentBox_->count() > 0) {
             studentBox_->setCurrentIndex(0);
         }
+        fitComboViewWidth(studentBox_);
     }
 
     // Groups.
     {
-        const QString previousGroup = groupBox_->currentData().toString();
+        const QString previousGroup = comboDataText(groupBox_);
         const QSignalBlocker blocker(groupBox_);
         groupBox_->clear();
         for (const auto& group : collectGroups(database_)) {
@@ -434,6 +444,7 @@ void ReportsPage::refresh() {
         }
         const int restored = groupBox_->findData(previousGroup);
         groupBox_->setCurrentIndex(restored >= 0 ? restored : 0);
+        fitComboViewWidth(groupBox_);
     }
 
     // Lessons.
@@ -459,6 +470,7 @@ void ReportsPage::refresh() {
         if (restoreIndex >= 0) {
             lessonBox_->setCurrentIndex(restoreIndex);
         }
+        fitComboViewWidth(lessonBox_);
     }
 
     buildStudentReport();
@@ -541,7 +553,7 @@ void ReportsPage::buildStudentReport() {
 void ReportsPage::buildGroupReport() {
     groupTable_->setRowCount(0);
 
-    const QString group = groupBox_->currentData().toString();
+    const QString group = comboDataText(groupBox_);
     if (group.isEmpty()) {
         groupStudents_->setValue(QStringLiteral("0"));
         groupLessons_->setValue(QStringLiteral("0"));
@@ -606,7 +618,7 @@ void ReportsPage::buildGroupReport() {
 void ReportsPage::buildLessonReport() {
     lessonTable_->setRowCount(0);
 
-    const int lessonId = lessonBox_->currentData().toInt();
+    const int lessonId = comboId(lessonBox_);
     if (lessonId <= 0) {
         lessonInfo_->clear();
         lessonStudents_->setValue(QStringLiteral("0"));
