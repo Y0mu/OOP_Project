@@ -16,7 +16,6 @@ struct AttendanceStats {
     int present = 0;
     int excused = 0;
     int unexcused = 0;
-    int notMarked = 0;
 
     // Percent = present / total lessons.
     double attendancePercent() const noexcept;

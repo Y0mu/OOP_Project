@@ -77,7 +77,8 @@ AttendanceStats collectStatistics(
         ++stats.totalLessons;
 
         if (!database.hasAttendance(student.getId(), lesson->getId())) {
-            ++stats.notMarked;
+            // A lesson without a mark counts as an unexcused absence.
+            ++stats.unexcused;
             continue;
         }
 

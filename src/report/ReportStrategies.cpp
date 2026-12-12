@@ -22,7 +22,8 @@ std::string statusText(const DatabaseManager& database,
                        int studentId,
                        int lessonId) {
     if (!database.hasAttendance(studentId, lessonId)) {
-        return "Не отмечен";
+        // No mark means the student was absent without a good reason.
+        return toRussian(AttendanceStatus::AbsentUnexcused);
     }
     return toRussian(database.getAttendanceStatus(studentId, lessonId));
 }
@@ -70,7 +71,7 @@ std::string StudentReportStrategy::generate(
     out << "Присутствовал: " << stats.present << "\n";
     out << "Отсутствовал (уважительная причина): " << stats.excused << "\n";
     out << "Отсутствовал (неуважительная причина): " << stats.unexcused << "\n";
-    out << "Не отмечено: " << stats.notMarked << "\n";
+
     out << "Посещаемость: " << text::formatDouble(stats.attendancePercent())
         << " %\n\n";
 
@@ -137,7 +138,6 @@ std::string GroupReportStrategy::generate(
         << text::padLeft("Присут.", 9) << "  "
         << text::padLeft("Уваж.", 7) << "  "
         << text::padLeft("Неуваж.", 9) << "  "
-        << text::padLeft("Не отм.", 9) << "  "
         << text::padLeft("Посещ., %", 11) << "\n";
     out << separator(112) << "\n";
 
@@ -150,14 +150,12 @@ std::string GroupReportStrategy::generate(
         groupTotal.present += stats.present;
         groupTotal.excused += stats.excused;
         groupTotal.unexcused += stats.unexcused;
-        groupTotal.notMarked += stats.notMarked;
 
         out << text::padLeft(std::to_string(student->getId()), 5) << "  "
             << text::padRight(student->getFullName(), 32) << "  "
             << text::padLeft(std::to_string(stats.present), 9) << "  "
             << text::padLeft(std::to_string(stats.excused), 7) << "  "
             << text::padLeft(std::to_string(stats.unexcused), 9) << "  "
-            << text::padLeft(std::to_string(stats.notMarked), 9) << "  "
             << text::padLeft(
                    text::formatDouble(stats.attendancePercent()) + " %", 11)
             << "\n";
@@ -170,7 +168,6 @@ std::string GroupReportStrategy::generate(
         << "\n";
     out << "  отсутствий по неуважительной причине: " << groupTotal.unexcused
         << "\n";
-    out << "  не отмечено: " << groupTotal.notMarked << "\n";
     out << "  посещаемость: "
         << text::formatDouble(groupTotal.attendancePercent()) << " % ("
         << groupTotal.present << " из " << groupTotal.totalLessons
@@ -215,7 +212,6 @@ std::string LessonReportStrategy::generate(
     int present = 0;
     int excused = 0;
     int unexcused = 0;
-    int notMarked = 0;
 
     std::ostringstream table;
     table << text::padRight("ФИО", 36) << "  " << "Статус\n";
@@ -226,7 +222,7 @@ std::string LessonReportStrategy::generate(
             statusText(database, student->getId(), lesson->getId());
 
         if (!database.hasAttendance(student->getId(), lesson->getId())) {
-            ++notMarked;
+            ++unexcused;
         } else {
             switch (database.getAttendanceStatus(student->getId(),
                                                  lesson->getId())) {
@@ -250,7 +246,7 @@ std::string LessonReportStrategy::generate(
     out << "Присутствовали: " << present << "\n";
     out << "Отсутствовали (уважительная причина): " << excused << "\n";
     out << "Отсутствовали (неуважительная причина): " << unexcused << "\n";
-    out << "Не отмечено: " << notMarked << "\n\n";
+    out << "\n";
     out << table.str();
 
     return out.str();

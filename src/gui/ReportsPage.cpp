@@ -194,11 +194,9 @@ QWidget* ReportsPage::createStudentTab() {
     studentPresent_ = new StatCard(QStringLiteral("Присутствовал"), page);
     studentAbsent_ = new StatCard(
         QStringLiteral("Пропуски (уваж. + неуваж.)"), page);
-    studentNotMarked_ = new StatCard(QStringLiteral("Не отмечено"), page);
     studentPercent_ = new StatCard(QStringLiteral("Посещаемость"), page);
     layout->addLayout(createStatsRow({studentTotal_, studentPresent_,
-                                      studentAbsent_, studentNotMarked_,
-                                      studentPercent_},
+                                      studentAbsent_, studentPercent_},
                                      page));
 
     studentTable_ = new QTableWidget(page);
@@ -292,20 +290,19 @@ QWidget* ReportsPage::createGroupTab() {
                                      page));
 
     groupTable_ = new QTableWidget(page);
-    groupTable_->setColumnCount(7);
+    groupTable_->setColumnCount(6);
     groupTable_->setHorizontalHeaderLabels(
         {QStringLiteral("ID"), QStringLiteral("ФИО"),
          QStringLiteral("Присут."), QStringLiteral("Уваж."),
-         QStringLiteral("Неуваж."), QStringLiteral("Не отмечено"),
-         QStringLiteral("Посещаемость")});
+         QStringLiteral("Неуваж."), QStringLiteral("Посещаемость")});
     configureTable(groupTable_);
     {
         auto* header = groupTable_->horizontalHeader();
         header->setSectionResizeMode(0, QHeaderView::Fixed);
         groupTable_->setColumnWidth(0, 60);
         header->setSectionResizeMode(1, QHeaderView::Stretch);
-        const int widths[] = {0, 0, 90, 80, 90, 110, 120};
-        for (int column = 2; column < 7; ++column) {
+        const int widths[] = {0, 0, 90, 80, 90, 120};
+        for (int column = 2; column < 6; ++column) {
             header->setSectionResizeMode(column, QHeaderView::Fixed);
             groupTable_->setColumnWidth(column, widths[column]);
         }
@@ -363,9 +360,8 @@ QWidget* ReportsPage::createLessonTab() {
     lessonStudents_ = new StatCard(QStringLiteral("Студентов"), page);
     lessonPresent_ = new StatCard(QStringLiteral("Присутствовали"), page);
     lessonAbsent_ = new StatCard(QStringLiteral("Отсутствовали"), page);
-    lessonNotMarked_ = new StatCard(QStringLiteral("Не отмечено"), page);
     layout->addLayout(createStatsRow({lessonStudents_, lessonPresent_,
-                                      lessonAbsent_, lessonNotMarked_},
+                                      lessonAbsent_},
                                      page));
 
     lessonTable_ = new QTableWidget(page);
@@ -515,9 +511,9 @@ void ReportsPage::refresh() {
                 restoreIndex = lessonBox_->count() - 1;
             }
         }
-        if (restoreIndex >= 0) {
-            lessonBox_->setCurrentIndex(restoreIndex);
-        }
+        lessonBox_->setCurrentIndex(
+            restoreIndex >= 0 ? restoreIndex
+                              : (lessonBox_->count() > 0 ? 0 : -1));
         fitComboViewWidth(lessonBox_);
     }
 
@@ -541,7 +537,6 @@ void ReportsPage::buildStudentReport() {
         studentTotal_->setValue(QStringLiteral("0"));
         studentPresent_->setValue(QStringLiteral("0"));
         studentAbsent_->setValue(QStringLiteral("0"));
-        studentNotMarked_->setValue(QStringLiteral("0"));
         studentPercent_->setValue(QStringLiteral("—"));
         return;
     }
@@ -559,7 +554,6 @@ void ReportsPage::buildStudentReport() {
         studentPresent_->setValue(QString::number(stats.present));
         studentAbsent_->setValue(
             QString::number(stats.excused + stats.unexcused));
-        studentNotMarked_->setValue(QString::number(stats.notMarked));
         studentPercent_->setValue(percentText(stats.attendancePercent()));
 
         for (const auto& lesson : lessons) {
@@ -591,7 +585,7 @@ void ReportsPage::buildStudentReport() {
 
             auto* statusItem =
                 makeItem(statusText(status, marked), Qt::AlignLeft | Qt::AlignVCenter);
-            statusItem->setForeground(statusColor(status, marked));
+            statusItem->setForeground(statusColor(status, true));
             studentTable_->setItem(row, 4, statusItem);
         }
     } catch (const AppException&) {
@@ -626,7 +620,6 @@ void ReportsPage::buildGroupReport() {
         total.present += stats.present;
         total.excused += stats.excused;
         total.unexcused += stats.unexcused;
-        total.notMarked += stats.notMarked;
 
         const int row = groupTable_->rowCount();
         groupTable_->insertRow(row);
@@ -643,9 +636,6 @@ void ReportsPage::buildGroupReport() {
                              makeItem(QString::number(stats.excused), Qt::AlignCenter));
         groupTable_->setItem(row, 4,
                              makeItem(QString::number(stats.unexcused), Qt::AlignCenter));
-        groupTable_->setItem(row, 5,
-                             makeItem(QString::number(stats.notMarked), Qt::AlignCenter));
-
         auto* percentItem =
             makeItem(percentText(stats.attendancePercent()), Qt::AlignCenter);
         if (stats.attendancePercent() < 60.0) {
@@ -653,7 +643,7 @@ void ReportsPage::buildGroupReport() {
         } else {
             percentItem->setForeground(QColor(theme::present()));
         }
-        groupTable_->setItem(row, 6, percentItem);
+        groupTable_->setItem(row, 5, percentItem);
     }
 
     groupStudents_->setValue(QString::number(students.size()));
@@ -673,7 +663,6 @@ void ReportsPage::buildLessonReport() {
         lessonStudents_->setValue(QStringLiteral("0"));
         lessonPresent_->setValue(QStringLiteral("0"));
         lessonAbsent_->setValue(QStringLiteral("0"));
-        lessonNotMarked_->setValue(QStringLiteral("0"));
         return;
     }
 
@@ -697,30 +686,27 @@ void ReportsPage::buildLessonReport() {
         int present = 0;
         int excused = 0;
         int unexcused = 0;
-        int notMarked = 0;
 
         for (const auto& student : students) {
             const int row = lessonTable_->rowCount();
             lessonTable_->insertRow(row);
 
-            const bool marked =
-                database_.hasAttendance(student->getId(), lessonId);
-            AttendanceStatus status = AttendanceStatus::Present;
-            if (marked) {
+            // A lesson without a mark counts as an unexcused absence.
+            AttendanceStatus status = AttendanceStatus::AbsentUnexcused;
+            if (database_.hasAttendance(student->getId(), lessonId)) {
                 status = database_.getAttendanceStatus(student->getId(), lessonId);
-                switch (status) {
-                case AttendanceStatus::Present:
-                    ++present;
-                    break;
-                case AttendanceStatus::AbsentExcused:
-                    ++excused;
-                    break;
-                case AttendanceStatus::AbsentUnexcused:
-                    ++unexcused;
-                    break;
-                }
-            } else {
-                ++notMarked;
+            }
+
+            switch (status) {
+            case AttendanceStatus::Present:
+                ++present;
+                break;
+            case AttendanceStatus::AbsentExcused:
+                ++excused;
+                break;
+            case AttendanceStatus::AbsentUnexcused:
+                ++unexcused;
+                break;
             }
 
             lessonTable_->setItem(row, 0,
@@ -728,15 +714,14 @@ void ReportsPage::buildLessonReport() {
                                            Qt::AlignLeft | Qt::AlignVCenter));
 
             auto* statusItem =
-                makeItem(statusText(status, marked), Qt::AlignLeft | Qt::AlignVCenter);
-            statusItem->setForeground(statusColor(status, marked));
+                makeItem(statusText(status, true), Qt::AlignLeft | Qt::AlignVCenter);
+            statusItem->setForeground(statusColor(status, true));
             lessonTable_->setItem(row, 1, statusItem);
         }
 
         lessonStudents_->setValue(QString::number(students.size()));
         lessonPresent_->setValue(QString::number(present));
         lessonAbsent_->setValue(QString::number(excused + unexcused));
-        lessonNotMarked_->setValue(QString::number(notMarked));
     } catch (const AppException&) {
         lessonInfo_->clear();
     }
@@ -783,20 +768,19 @@ QWidget* ReportsPage::createSubjectTab() {
                                      page));
 
     subjectTable_ = new QTableWidget(page);
-    subjectTable_->setColumnCount(7);
+    subjectTable_->setColumnCount(6);
     subjectTable_->setHorizontalHeaderLabels(
         {QStringLiteral("ID"), QStringLiteral("ФИО"),
          QStringLiteral("Присут."), QStringLiteral("Уваж."),
-         QStringLiteral("Неуваж."), QStringLiteral("Не отмечено"),
-         QStringLiteral("Посещаемость")});
+         QStringLiteral("Неуваж."), QStringLiteral("Посещаемость")});
     configureTable(subjectTable_);
     {
         auto* header = subjectTable_->horizontalHeader();
         header->setSectionResizeMode(0, QHeaderView::Fixed);
         subjectTable_->setColumnWidth(0, 60);
         header->setSectionResizeMode(1, QHeaderView::Stretch);
-        const int widths[] = {0, 0, 90, 80, 90, 110, 120};
-        for (int column = 2; column < 7; ++column) {
+        const int widths[] = {0, 0, 90, 80, 90, 120};
+        for (int column = 2; column < 6; ++column) {
             header->setSectionResizeMode(column, QHeaderView::Fixed);
             subjectTable_->setColumnWidth(column, widths[column]);
         }
@@ -855,7 +839,6 @@ void ReportsPage::buildSubjectReport() {
         total.present += stats.present;
         total.excused += stats.excused;
         total.unexcused += stats.unexcused;
-        total.notMarked += stats.notMarked;
 
         const int row = subjectTable_->rowCount();
         subjectTable_->insertRow(row);
@@ -871,9 +854,6 @@ void ReportsPage::buildSubjectReport() {
             row, 3, makeItem(QString::number(stats.excused), Qt::AlignCenter));
         subjectTable_->setItem(
             row, 4, makeItem(QString::number(stats.unexcused), Qt::AlignCenter));
-        subjectTable_->setItem(
-            row, 5, makeItem(QString::number(stats.notMarked), Qt::AlignCenter));
-
         auto* percentItem =
             makeItem(percentText(stats.attendancePercent()), Qt::AlignCenter);
         if (stats.attendancePercent() < 60.0) {
@@ -881,7 +861,7 @@ void ReportsPage::buildSubjectReport() {
         } else {
             percentItem->setForeground(QColor(theme::present()));
         }
-        subjectTable_->setItem(row, 6, percentItem);
+        subjectTable_->setItem(row, 5, percentItem);
     }
 
     subjectStudents_->setValue(QString::number(students.size()));

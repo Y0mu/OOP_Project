@@ -58,7 +58,6 @@ private:
     StatCard* studentTotal_ = nullptr;
     StatCard* studentPresent_ = nullptr;
     StatCard* studentAbsent_ = nullptr;
-    StatCard* studentNotMarked_ = nullptr;
     StatCard* studentPercent_ = nullptr;
     QTableWidget* studentTable_ = nullptr;
 
@@ -90,7 +89,6 @@ private:
     StatCard* lessonStudents_ = nullptr;
     StatCard* lessonPresent_ = nullptr;
     StatCard* lessonAbsent_ = nullptr;
-    StatCard* lessonNotMarked_ = nullptr;
     QTableWidget* lessonTable_ = nullptr;
 
     QTabWidget* tabs_ = nullptr;
