@@ -9,13 +9,12 @@
 #include "gui/GuiHelpers.h"
 #include "gui/Theme.h"
 #include "gui/Widgets.h"
+#include "gui/XlsxExport.h"
 #include "report/ReportUtils.h"
 
 #include <QCheckBox>
 #include <QComboBox>
 #include <QDateEdit>
-#include <QFile>
-#include <QFileDialog>
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QLabel>
@@ -25,7 +24,6 @@
 #include <QSignalBlocker>
 #include <QTabWidget>
 #include <QTableWidget>
-#include <QTextStream>
 #include <QVBoxLayout>
 
 namespace attendance::gui {
@@ -54,64 +52,6 @@ QHBoxLayout* createStatsRow(const QList<StatCard*>& cards, QWidget* parent) {
         layout->addWidget(card, 1);
     }
     return layout;
-}
-
-// Export a table to CSV (';' separator, BOM),
-// so Excel opens the file correctly.
-void exportTableCsv(QWidget* parent, QTableWidget* table, const QString& fileName) {
-    const QString path = QFileDialog::getSaveFileName(
-        parent, QStringLiteral("Экспорт отчёта в CSV"),
-        fileName, QStringLiteral("CSV-файлы (*.csv)"));
-    if (path.isEmpty()) {
-        return;
-    }
-
-    QFile file(path);
-    if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
-        QMessageBox::warning(parent, QStringLiteral("Ошибка"),
-                             QStringLiteral("Не удалось открыть файл для записи."));
-        return;
-    }
-
-    QTextStream stream(&file);
-    stream.setEncoding(QStringConverter::Utf8);
-    stream << QChar(0xFEFF);
-
-    const auto writeRow = [&stream](const QStringList& fields) {
-        QStringList escaped;
-        escaped.reserve(fields.size());
-        for (const QString& field : fields) {
-            QString value = field;
-            if (value.contains(';') || value.contains('"') ||
-                value.contains('\n')) {
-                value.replace('"', QStringLiteral("\"\""));
-                value = QStringLiteral("\"%1\"").arg(value);
-            }
-            escaped.append(value);
-        }
-        stream << escaped.join(';') << '\n';
-    };
-
-    QStringList header;
-    for (int column = 0; column < table->columnCount(); ++column) {
-        header.append(table->horizontalHeaderItem(column)
-                          ? table->horizontalHeaderItem(column)->text()
-                          : QString());
-    }
-    writeRow(header);
-
-    for (int row = 0; row < table->rowCount(); ++row) {
-        QStringList fields;
-        for (int column = 0; column < table->columnCount(); ++column) {
-            const QTableWidgetItem* item = table->item(row, column);
-            fields.append(item ? item->text() : QString());
-        }
-        writeRow(fields);
-    }
-
-    QMessageBox::information(
-        parent, QStringLiteral("Экспорт завершён"),
-        QStringLiteral("Отчёт сохранён:\n%1").arg(path));
 }
 
 QTableWidgetItem* makeItem(const QString& text, Qt::Alignment alignment) {
@@ -185,7 +125,7 @@ QWidget* ReportsPage::createStudentTab() {
     auto* buildButton = primaryButton(QStringLiteral("Построить"), page);
     controls->addWidget(buildButton, 0, Qt::AlignBottom);
 
-    auto* exportButton = ghostButton(QStringLiteral("Экспорт CSV"), page);
+    auto* exportButton = ghostButton(QStringLiteral("Экспорт в Excel"), page);
     controls->addWidget(exportButton, 0, Qt::AlignBottom);
 
     layout->addLayout(controls);
@@ -274,7 +214,7 @@ QWidget* ReportsPage::createGroupTab() {
     auto* buildButton = primaryButton(QStringLiteral("Построить"), page);
     controls->addWidget(buildButton, 0, Qt::AlignBottom);
 
-    auto* exportButton = ghostButton(QStringLiteral("Экспорт CSV"), page);
+    auto* exportButton = ghostButton(QStringLiteral("Экспорт в Excel"), page);
     controls->addWidget(exportButton, 0, Qt::AlignBottom);
 
     layout->addLayout(controls);
@@ -348,7 +288,7 @@ QWidget* ReportsPage::createLessonTab() {
     auto* buildButton = primaryButton(QStringLiteral("Построить"), page);
     controls->addWidget(buildButton, 0, Qt::AlignBottom);
 
-    auto* exportButton = ghostButton(QStringLiteral("Экспорт CSV"), page);
+    auto* exportButton = ghostButton(QStringLiteral("Экспорт в Excel"), page);
     controls->addWidget(exportButton, 0, Qt::AlignBottom);
 
     layout->addLayout(controls);
@@ -752,7 +692,7 @@ QWidget* ReportsPage::createSubjectTab() {
     auto* buildButton = primaryButton(QStringLiteral("Построить"), page);
     controls->addWidget(buildButton, 0, Qt::AlignBottom);
 
-    auto* exportButton = ghostButton(QStringLiteral("Экспорт CSV"), page);
+    auto* exportButton = ghostButton(QStringLiteral("Экспорт в Excel"), page);
     controls->addWidget(exportButton, 0, Qt::AlignBottom);
 
     layout->addLayout(controls);
@@ -873,19 +813,19 @@ void ReportsPage::buildSubjectReport() {
 }
 
 void ReportsPage::exportStudentCsv() {
-    exportTableCsv(this, studentTable_, QStringLiteral("student_report.csv"));
+    exportTableToXlsx(this, studentTable_, QStringLiteral("student_report.xlsx"));
 }
 
 void ReportsPage::exportGroupCsv() {
-    exportTableCsv(this, groupTable_, QStringLiteral("group_report.csv"));
+    exportTableToXlsx(this, groupTable_, QStringLiteral("group_report.xlsx"));
 }
 
 void ReportsPage::exportLessonCsv() {
-    exportTableCsv(this, lessonTable_, QStringLiteral("lesson_report.csv"));
+    exportTableToXlsx(this, lessonTable_, QStringLiteral("lesson_report.xlsx"));
 }
 
 void ReportsPage::exportSubjectCsv() {
-    exportTableCsv(this, subjectTable_, QStringLiteral("subject_report.csv"));
+    exportTableToXlsx(this, subjectTable_, QStringLiteral("subject_report.xlsx"));
 }
 
 } // namespace attendance::gui
