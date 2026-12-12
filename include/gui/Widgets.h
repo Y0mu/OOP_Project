@@ -55,20 +55,26 @@ protected:
 private:
     void showAll() {
         QCompleter* completer = combo_->completer();
-        if (completer == nullptr) {
+        if (completer == nullptr || combo_->count() == 0) {
             return;
         }
 
-        // complete() creates and shows the popup with every item.
+        // The whole text is selected, so typing replaces it.
+        if (QLineEdit* edit = combo_->lineEdit()) {
+            edit->selectAll();
+        }
+
+        // A few pixels below the field, so the list looks separate.
+        QRect anchor = combo_->rect();
+        anchor.setHeight(anchor.height() + 4);
         completer->setCompletionPrefix(QString());
-        completer->complete();
+        completer->complete(anchor);
 
         QAbstractItemView* popup = completer->popup();
         if (popup == nullptr) {
             return;
         }
 
-        // Wide enough for the longest item and only a few rows high.
         const QFontMetrics metrics(combo_->font());
         int textWidth = 0;
         for (int index = 0; index < combo_->count(); ++index) {
@@ -104,6 +110,18 @@ inline void makeComboSearchable(QComboBox* combo, int visibleRows = 5) {
         completer->setCaseSensitivity(Qt::CaseInsensitive);
         completer->setFilterMode(Qt::MatchContains);
         completer->setCompletionMode(QCompleter::PopupCompletion);
+
+        if (QAbstractItemView* popup = completer->popup()) {
+            // The search list is a separate widget, so it needs its own frame.
+            popup->setStyleSheet(
+                QStringLiteral("QListView { background: %1; border: 1px solid %2;"
+                               " outline: none; padding: 2px 0; }"
+                               "QListView::item { padding: 4px 8px; }"
+                               "QListView::item:selected { background: %3;"
+                               " color: %4; }")
+                    .arg(theme::cardBackground(), theme::border(),
+                         theme::primarySoft(), theme::text()));
+        }
     }
 
     if (QLineEdit* edit = combo->lineEdit()) {

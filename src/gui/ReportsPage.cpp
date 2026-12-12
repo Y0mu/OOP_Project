@@ -97,10 +97,16 @@ QWidget* ReportsPage::createStudentTab() {
     auto* controls = new QHBoxLayout();
     controls->setSpacing(10);
 
+    studentGroupBox_ = new QComboBox(page);
+    studentGroupBox_->setMinimumWidth(140);
+    makeComboSearchable(studentGroupBox_);
+    controls->addWidget(
+        formField(QStringLiteral("Группа"), studentGroupBox_, page));
+
     studentBox_ = new QComboBox(page);
-    studentBox_->setMinimumWidth(280);
-    controls->addWidget(formField(QStringLiteral("Студент"), studentBox_, page));
+    studentBox_->setMinimumWidth(260);
     makeComboSearchable(studentBox_);
+    controls->addWidget(formField(QStringLiteral("ФИО"), studentBox_, page));
 
     studentWholePeriod_ = new QCheckBox(QStringLiteral("Весь период"), page);
     studentWholePeriod_->setChecked(true);
@@ -160,6 +166,14 @@ QWidget* ReportsPage::createStudentTab() {
     }
     layout->addWidget(studentTable_, 1);
 
+    // The group field is editable, so the text is what counts here.
+    connect(studentGroupBox_, &QComboBox::currentTextChanged, this,
+            [this](const QString&) {
+                rebuildStudentList();
+                buildStudentReport();
+            });
+    connect(studentGroupBox_->lineEdit(), &QLineEdit::editingFinished, this,
+            [this]() { commitComboText(studentGroupBox_); });
     connect(studentBox_, &QComboBox::currentIndexChanged, this,
             [this](int) { buildStudentReport(); });
     connect(studentWholePeriod_, &QCheckBox::toggled, this, [this](bool checked) {
@@ -280,10 +294,23 @@ QWidget* ReportsPage::createLessonTab() {
     auto* controls = new QHBoxLayout();
     controls->setSpacing(10);
 
+    lessonGroupBox_ = new QComboBox(page);
+    lessonGroupBox_->setMinimumWidth(130);
+    makeComboSearchable(lessonGroupBox_);
+    controls->addWidget(
+        formField(QStringLiteral("Группа"), lessonGroupBox_, page));
+
+    lessonSubjectBox_ = new QComboBox(page);
+    lessonSubjectBox_->setMinimumWidth(260);
+    makeComboSearchable(lessonSubjectBox_);
+    controls->addWidget(
+        formField(QStringLiteral("Предмет"), lessonSubjectBox_, page), 1);
+
     lessonBox_ = new QComboBox(page);
-    lessonBox_->setMinimumWidth(420);
+    lessonBox_->setMinimumWidth(220);
     makeComboSearchable(lessonBox_);
-    controls->addWidget(formField(QStringLiteral("Занятие"), lessonBox_, page), 1);
+    controls->addWidget(
+        formField(QStringLiteral("Занятие"), lessonBox_, page));
 
     auto* buildButton = primaryButton(QStringLiteral("Построить"), page);
     controls->addWidget(buildButton, 0, Qt::AlignBottom);
@@ -316,6 +343,16 @@ QWidget* ReportsPage::createLessonTab() {
     lessonTable_->setColumnWidth(1, 340);
     layout->addWidget(lessonTable_, 1);
 
+    connect(lessonGroupBox_, &QComboBox::currentTextChanged, this,
+            [this](const QString&) {
+                rebuildLessonList();
+                buildLessonReport();
+            });
+    connect(lessonSubjectBox_, &QComboBox::currentTextChanged, this,
+            [this](const QString&) {
+                rebuildLessonList();
+                buildLessonReport();
+            });
     connect(lessonBox_, &QComboBox::currentIndexChanged, this,
             [this](int) { buildLessonReport(); });
     connect(lessonBox_->lineEdit(), &QLineEdit::editingFinished, this, [this]() {
@@ -345,32 +382,79 @@ std::pair<QString, QString> ReportsPage::groupPeriod() const {
             groupTo_->date().toString(QStringLiteral("yyyy-MM-dd"))};
 }
 
-void ReportsPage::refresh() {
-    // Students.
-    {
-        const int previousId = comboId(studentBox_);
-        const QSignalBlocker blocker(studentBox_);
-        studentBox_->clear();
+void ReportsPage::rebuildStudentList() {
+    const int previousId = comboId(studentBox_);
+    const QString group = comboDataText(studentGroupBox_);
 
-        int restoreIndex = -1;
-        for (const auto& entry : database_.getStudents()) {
-            const auto& student = entry.second;
-            const QString text =
-                QStringLiteral("%1 · %2")
-                    .arg(toQString(student->getFullName()),
-                         toQString(student->getGroupNumber()));
-            studentBox_->addItem(text, student->getId());
-            if (student->getId() == previousId) {
-                restoreIndex = studentBox_->count() - 1;
-            }
+    const QSignalBlocker blocker(studentBox_);
+    studentBox_->clear();
+
+    int restoreIndex = -1;
+    for (const auto& entry : database_.getStudents()) {
+        const auto& student = entry.second;
+        if (toQString(student->getGroupNumber()) != group) {
+            continue;
         }
-        if (restoreIndex >= 0) {
-            studentBox_->setCurrentIndex(restoreIndex);
-        } else if (studentBox_->count() > 0) {
-            studentBox_->setCurrentIndex(0);
+        studentBox_->addItem(toQString(student->getFullName()),
+                             student->getId());
+        if (student->getId() == previousId) {
+            restoreIndex = studentBox_->count() - 1;
         }
-        fitComboViewWidth(studentBox_);
     }
+
+    studentBox_->setCurrentIndex(
+        restoreIndex >= 0 ? restoreIndex : (studentBox_->count() > 0 ? 0 : -1));
+    fitComboViewWidth(studentBox_);
+}
+
+void ReportsPage::rebuildLessonList() {
+    const int previousId = comboId(lessonBox_);
+    const QString group = comboDataText(lessonGroupBox_);
+    const QString subject = comboDataText(lessonSubjectBox_);
+
+    const QSignalBlocker blocker(lessonBox_);
+    lessonBox_->clear();
+
+    int restoreIndex = -1;
+    for (const auto& entry : database_.getLessons()) {
+        const auto& lesson = entry.second;
+        if (toQString(lesson->getGroupNumber()) != group) {
+            continue;
+        }
+        if (!subject.isEmpty() &&
+            toQString(lesson->getDiscipline()) != subject) {
+            continue;
+        }
+        const QString text = QStringLiteral("%1 · %2")
+                                 .arg(displayDate(lesson->getDate()),
+                                      lessonTypeText(lesson->getType()));
+        lessonBox_->addItem(text, lesson->getId());
+        if (lesson->getId() == previousId) {
+            restoreIndex = lessonBox_->count() - 1;
+        }
+    }
+
+    lessonBox_->setCurrentIndex(
+        restoreIndex >= 0 ? restoreIndex : (lessonBox_->count() > 0 ? 0 : -1));
+    fitComboViewWidth(lessonBox_);
+}
+
+void ReportsPage::refresh() {
+    // Group and student of the student report.
+    {
+        const QString previousGroup = comboDataText(studentGroupBox_);
+        const QSignalBlocker blocker(studentGroupBox_);
+        studentGroupBox_->clear();
+        for (const auto& group : collectGroups(database_)) {
+            studentGroupBox_->addItem(group, group);
+        }
+        const int restored = studentGroupBox_->findData(previousGroup);
+        studentGroupBox_->setCurrentIndex(
+            restored >= 0 ? restored
+                          : (studentGroupBox_->count() > 0 ? 0 : -1));
+        fitComboViewWidth(studentGroupBox_);
+    }
+    rebuildStudentList();
 
     // Groups.
     {
@@ -431,31 +515,34 @@ void ReportsPage::refresh() {
         fitComboViewWidth(subjectBox_);
     }
 
-    // Lessons.
+    // Group and subject of the lesson report.
     {
-        const int previousId = lessonBox_->currentData().toInt();
-        const QSignalBlocker blocker(lessonBox_);
-        lessonBox_->clear();
-
-        int restoreIndex = -1;
-        for (const auto& entry : database_.getLessons()) {
-            const auto& lesson = entry.second;
-            const QString text =
-                QStringLiteral("%1 · %2 · %3 · %4")
-                    .arg(displayDate(lesson->getDate()),
-                         toQString(lesson->getDiscipline()),
-                         lessonTypeText(lesson->getType()),
-                         toQString(lesson->getGroupNumber()));
-            lessonBox_->addItem(text, lesson->getId());
-            if (lesson->getId() == previousId) {
-                restoreIndex = lessonBox_->count() - 1;
-            }
+        const QString previousGroup = comboDataText(lessonGroupBox_);
+        const QSignalBlocker blocker(lessonGroupBox_);
+        lessonGroupBox_->clear();
+        for (const auto& group : collectGroups(database_)) {
+            lessonGroupBox_->addItem(group, group);
         }
-        lessonBox_->setCurrentIndex(
-            restoreIndex >= 0 ? restoreIndex
-                              : (lessonBox_->count() > 0 ? 0 : -1));
-        fitComboViewWidth(lessonBox_);
+        const int restored = lessonGroupBox_->findData(previousGroup);
+        lessonGroupBox_->setCurrentIndex(
+            restored >= 0 ? restored
+                          : (lessonGroupBox_->count() > 0 ? 0 : -1));
+        fitComboViewWidth(lessonGroupBox_);
     }
+    {
+        const QString previousSubject = comboDataText(lessonSubjectBox_);
+        const QSignalBlocker blocker(lessonSubjectBox_);
+        lessonSubjectBox_->clear();
+        lessonSubjectBox_->addItem(QStringLiteral("Все предметы"), QString());
+        for (const auto& entry : database_.getSubjects()) {
+            const QString name = toQString(entry.second->getName());
+            lessonSubjectBox_->addItem(name, name);
+        }
+        const int restored = lessonSubjectBox_->findText(previousSubject);
+        lessonSubjectBox_->setCurrentIndex(restored >= 0 ? restored : 0);
+        fitComboViewWidth(lessonSubjectBox_);
+    }
+    rebuildLessonList();
 
     buildStudentReport();
     buildGroupReport();

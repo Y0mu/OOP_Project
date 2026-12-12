@@ -35,6 +35,9 @@ private:
     QWidget* createLessonTab();
     QWidget* createSubjectTab();
 
+    void rebuildStudentList();
+    void rebuildLessonList();
+
     void buildStudentReport();
     void buildGroupReport();
     void buildLessonReport();
@@ -50,6 +53,7 @@ private:
 
     DatabaseManager& database_;
 
+    QComboBox* studentGroupBox_ = nullptr;
     QComboBox* studentBox_ = nullptr;
     QCheckBox* studentWholePeriod_ = nullptr;
     QDateEdit* studentFrom_ = nullptr;
@@ -83,6 +87,8 @@ private:
     StatCard* subjectPercent_ = nullptr;
     QTableWidget* subjectTable_ = nullptr;
 
+    QComboBox* lessonGroupBox_ = nullptr;
+    QComboBox* lessonSubjectBox_ = nullptr;
     QComboBox* lessonBox_ = nullptr;
     QLabel* lessonInfo_ = nullptr;
 
