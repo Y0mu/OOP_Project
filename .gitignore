@@ -23,3 +23,9 @@ desktop.ini
 # Course materials (personal/university files)
 Методические_рекомендации_Курсовая_работа.pdf
 Тема курсовой.txt
+
+# Coursework text materials (not published to GitHub)
+Курсовая/
+
+# Project-local Copilot Agent Skills (kept out of GitHub)
+.github/skills/
