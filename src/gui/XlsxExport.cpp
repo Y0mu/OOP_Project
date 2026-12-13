@@ -181,63 +181,210 @@ bool looksLikeNumber(const QString& text) {
     return true;
 }
 
-// Styles: plain, bordered number, bordered text, rotated title,
-// wrapped small header and bold big header.
-QByteArray stylesXml() {
-    return QByteArrayLiteral(
+QString borderName(int value) {
+    switch (value) {
+    case XlsxThin:
+        return QStringLiteral("thin");
+    case XlsxMedium:
+        return QStringLiteral("medium");
+    default:
+        return QStringLiteral("none");
+    }
+}
+
+QString borderSide(const QString& name, int value) {
+    if (value == XlsxNoBorder) {
+        return QStringLiteral("<%1/>").arg(name);
+    }
+    return QStringLiteral("<%1 style=\"%2\"><color rgb=\"FF000000\"/></%1>")
+        .arg(name, borderName(value));
+}
+
+QString borderXml(const XlsxCell& cell) {
+    return QStringLiteral("<border>%1%2%3%4<diagonal/></border>")
+        .arg(borderSide(QStringLiteral("left"), cell.left),
+             borderSide(QStringLiteral("right"), cell.right),
+             borderSide(QStringLiteral("top"), cell.top),
+             borderSide(QStringLiteral("bottom"), cell.bottom));
+}
+
+QString alignmentXml(const XlsxCell& cell) {
+    QString attributes;
+    if (cell.align == XlsxAlignLeft) {
+        attributes += QStringLiteral(" horizontal=\"left\"");
+    } else if (cell.align == XlsxAlignCenter) {
+        attributes += QStringLiteral(" horizontal=\"center\"");
+    }
+    attributes += QStringLiteral(" vertical=\"center\"");
+    if (cell.rotation != 0) {
+        attributes += QStringLiteral(" textRotation=\"%1\"").arg(cell.rotation);
+    }
+    if (cell.wrap) {
+        attributes += QStringLiteral(" wrapText=\"1\"");
+    }
+    return QStringLiteral("<alignment%1/>").arg(attributes);
+}
+
+// Keeps the lists of borders and cell formats while the sheet is walked.
+class StyleBook {
+public:
+    int borderIndex(const XlsxCell& cell) {
+        const QString key = QStringLiteral("%1%2%3%4")
+                                .arg(cell.left)
+                                .arg(cell.right)
+                                .arg(cell.top)
+                                .arg(cell.bottom);
+        if (!borderIds_.contains(key)) {
+            borderIds_.insert(key, borders_.size());
+            borders_.append(borderXml(cell));
+        }
+        return borderIds_.value(key);
+    }
+
+    int formatIndex(const XlsxCell& cell) {
+        const int border = borderIndex(cell);
+        const QString key = QStringLiteral("%1|%2|%3|%4|%5")
+                                .arg(cell.bold ? 1 : 0)
+                                .arg(border)
+                                .arg(static_cast<int>(cell.align))
+                                .arg(cell.rotation)
+                                .arg(cell.wrap ? 1 : 0);
+        if (!formatIds_.contains(key)) {
+            formatIds_.insert(key, formats_.size());
+            formats_.append(
+                QStringLiteral("<xf numFmtId=\"0\" fontId=\"%1\" fillId=\"0\""
+                               " borderId=\"%2\" xfId=\"0\" applyFont=\"1\""
+                               " applyBorder=\"1\" applyAlignment=\"1\">%3</xf>")
+                    .arg(cell.bold ? 1 : 0)
+                    .arg(border)
+                    .arg(alignmentXml(cell)));
+        }
+        return formatIds_.value(key);
+    }
+
+    QByteArray stylesXml() const {
+        QString xml;
+        xml += QStringLiteral(
+            "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n"
+            "<styleSheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\">");
+        xml += QStringLiteral(
+            "<fonts count=\"2\">"
+            "<font><sz val=\"11\"/><name val=\"Calibri\"/></font>"
+            "<font><b/><sz val=\"11\"/><name val=\"Calibri\"/></font>"
+            "</fonts>");
+        xml += QStringLiteral(
+            "<fills count=\"2\">"
+            "<fill><patternFill patternType=\"none\"/></fill>"
+            "<fill><patternFill patternType=\"gray125\"/></fill>"
+            "</fills>");
+
+        xml += QStringLiteral("<borders count=\"%1\">").arg(borders_.size());
+        for (const QString& border : borders_) {
+            xml += border;
+        }
+        xml += QStringLiteral("</borders>");
+
+        xml += QStringLiteral(
+            "<cellStyleXfs count=\"1\">"
+            "<xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\"/>"
+            "</cellStyleXfs>");
+
+        xml += QStringLiteral("<cellXfs count=\"%1\">").arg(formats_.size());
+        for (const QString& format : formats_) {
+            xml += format;
+        }
+        xml += QStringLiteral("</cellXfs>");
+
+        xml += QStringLiteral(
+            "<cellStyles count=\"1\"><cellStyle name=\"Normal\" xfId=\"0\""
+            " builtinId=\"0\"/></cellStyles>"
+            "</styleSheet>");
+        return xml.toUtf8();
+    }
+
+private:
+    QMap<QString, int> borderIds_;
+    QVector<QString> borders_;
+    QMap<QString, int> formatIds_;
+    QVector<QString> formats_;
+};
+
+// Builds the sheet xml and fills the style lists on the way.
+QByteArray buildSheetXml(const XlsxSheet& sheet, StyleBook& styles) {
+    QString xml = QStringLiteral(
         "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n"
-        "<styleSheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\">"
-        "<fonts count=\"2\">"
-        "<font><sz val=\"11\"/><name val=\"Calibri\"/></font>"
-        "<font><b/><sz val=\"11\"/><name val=\"Calibri\"/></font>"
-        "</fonts>"
-        "<fills count=\"2\">"
-        "<fill><patternFill patternType=\"none\"/></fill>"
-        "<fill><patternFill patternType=\"gray125\"/></fill>"
-        "</fills>"
-        "<borders count=\"2\">"
-        "<border><left/><right/><top/><bottom/><diagonal/></border>"
-        "<border>"
-        "<left style=\"thin\"><color rgb=\"FF000000\"/></left>"
-        "<right style=\"thin\"><color rgb=\"FF000000\"/></right>"
-        "<top style=\"thin\"><color rgb=\"FF000000\"/></top>"
-        "<bottom style=\"thin\"><color rgb=\"FF000000\"/></bottom>"
-        "<diagonal/>"
-        "</border>"
-        "</borders>"
-        "<cellStyleXfs count=\"1\">"
-        "<xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\"/>"
-        "</cellStyleXfs>"
-        "<cellXfs count=\"6\">"
-        "<xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\" xfId=\"0\"/>"
-        "<xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"1\" xfId=\"0\""
-        " applyBorder=\"1\" applyAlignment=\"1\">"
-        "<alignment horizontal=\"center\" vertical=\"center\"/>"
-        "</xf>"
-        "<xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"1\" xfId=\"0\""
-        " applyBorder=\"1\" applyAlignment=\"1\">"
-        "<alignment horizontal=\"left\" vertical=\"center\"/>"
-        "</xf>"
-        "<xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"1\" xfId=\"0\""
-        " applyBorder=\"1\" applyAlignment=\"1\">"
-        "<alignment horizontal=\"center\" vertical=\"bottom\" textRotation=\"90\"/>"
-        "</xf>"
-        "<xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"1\" xfId=\"0\""
-        " applyBorder=\"1\" applyAlignment=\"1\">"
-        "<alignment horizontal=\"center\" vertical=\"center\" wrapText=\"1\"/>"
-        "</xf>"
-        "<xf numFmtId=\"0\" fontId=\"1\" fillId=\"0\" borderId=\"1\" xfId=\"0\""
-        " applyBorder=\"1\" applyAlignment=\"1\">"
-        "<alignment horizontal=\"center\" vertical=\"center\" wrapText=\"1\"/>"
-        "</xf>"
-        "</cellXfs>"
-        "<cellStyles count=\"1\"><cellStyle name=\"Normal\" xfId=\"0\""
-        " builtinId=\"0\"/></cellStyles>"
-        "</styleSheet>");
+        "<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\">");
+
+    if (!sheet.columnWidths().isEmpty()) {
+        xml += QStringLiteral("<cols>");
+        for (auto it = sheet.columnWidths().cbegin();
+             it != sheet.columnWidths().cend(); ++it) {
+            xml += QStringLiteral(
+                       "<col min=\"%1\" max=\"%1\" width=\"%2\" customWidth=\"1\"/>")
+                       .arg(it.key() + 1)
+                       .arg(QString::number(it.value(), 'f', 2));
+        }
+        xml += QStringLiteral("</cols>");
+    }
+
+    xml += QStringLiteral("<sheetData>");
+    for (int row = 0; row <= sheet.maxRow(); ++row) {
+        xml += QStringLiteral("<row r=\"%1\"").arg(row + 1);
+        if (sheet.rowHeights().contains(row)) {
+            xml += QStringLiteral(" ht=\"%1\" customHeight=\"1\"")
+                       .arg(QString::number(sheet.rowHeights().value(row), 'f', 2));
+        }
+        xml += QStringLiteral(">");
+
+        const QMap<int, XlsxCell> cells = sheet.rows().value(row);
+        for (auto it = cells.cbegin(); it != cells.cend(); ++it) {
+            const XlsxCell& cell = it.value();
+            const QString ref = cellRef(row, it.key());
+            const int style = styles.formatIndex(cell);
+
+            if (cell.text.isEmpty() && cell.left == XlsxNoBorder &&
+                cell.right == XlsxNoBorder && cell.top == XlsxNoBorder &&
+                cell.bottom == XlsxNoBorder && !cell.bold && cell.rotation == 0) {
+                continue;  // nothing to show and nothing to frame
+            }
+
+            if (cell.text.isEmpty()) {
+                // Empty cell still needs the format, that is where the frame is.
+                xml += QStringLiteral("<c r=\"%1\" s=\"%2\"/>").arg(ref).arg(style);
+            } else if (cell.numeric && looksLikeNumber(cell.text)) {
+                xml += QStringLiteral("<c r=\"%1\" s=\"%2\"><v>%3</v></c>")
+                           .arg(ref)
+                           .arg(style)
+                           .arg(cell.text);
+            } else {
+                xml += QStringLiteral(
+                           "<c r=\"%1\" s=\"%2\" t=\"inlineStr\"><is>"
+                           "<t xml:space=\"preserve\">%3</t></is></c>")
+                           .arg(ref)
+                           .arg(style)
+                           .arg(escapeXml(cell.text));
+            }
+        }
+        xml += QStringLiteral("</row>");
+    }
+    xml += QStringLiteral("</sheetData>");
+
+    if (!sheet.merges().isEmpty()) {
+        xml += QStringLiteral("<mergeCells count=\"%1\">").arg(sheet.merges().size());
+        for (const QString& range : sheet.merges()) {
+            xml += QStringLiteral("<mergeCell ref=\"%1\"/>").arg(range);
+        }
+        xml += QStringLiteral("</mergeCells>");
+    }
+
+    xml += QStringLiteral("</worksheet>");
+    return xml.toUtf8();
 }
 
 // Writes the whole .xlsx package around the prepared sheet.
-bool writePackage(const QString& path, const QByteArray& sheetXml) {
+bool writePackage(const QString& path,
+                  const QByteArray& sheetXml,
+                  const QByteArray& stylesContent) {
     ZipWriter zip(path);
     if (!zip.isOpen()) {
         return false;
@@ -273,128 +420,41 @@ bool writePackage(const QString& path, const QByteArray& sheetXml) {
         "<Relationship Id=\"rId2\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles\" Target=\"styles.xml\"/>"
         "</Relationships>"));
 
-    zip.addFile(QStringLiteral("xl/styles.xml"), stylesXml());
+    zip.addFile(QStringLiteral("xl/styles.xml"), stylesContent);
     zip.addFile(QStringLiteral("xl/worksheets/sheet1.xml"), sheetXml);
 
     return zip.close();
 }
 
-QByteArray sheetPrologue() {
-    return QByteArrayLiteral(
-        "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n"
-        "<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\">");
-}
+// Table export keeps the look of the screen: no frames, no rotation.
+XlsxSheet sheetFromTable(const QTableWidget& table) {
+    XlsxSheet sheet;
 
-QByteArray buildTableSheet(const QTableWidget& table) {
-    QString xml = QString::fromUtf8(sheetPrologue());
-
-    // Column widths in Excel units, close to the screen width in pixels.
-    xml += QStringLiteral("<cols>");
     for (int column = 0; column < table.columnCount(); ++column) {
         double width = table.columnWidth(column) / 7.5;
         width = std::clamp(width, 5.0, 60.0);
-        xml += QStringLiteral("<col min=\"%1\" max=\"%1\" width=\"%2\" customWidth=\"1\"/>")
-                   .arg(column + 1)
-                   .arg(QString::number(width, 'f', 2));
+        sheet.setColumnWidth(column, width);
     }
-    xml += QStringLiteral("</cols><sheetData>");
 
-    // The header is not a table row, so it goes first.
-    xml += QStringLiteral("<row r=\"1\">");
     for (int column = 0; column < table.columnCount(); ++column) {
         const QTableWidgetItem* item = table.horizontalHeaderItem(column);
-        const QString text = item ? item->text() : QString();
-        xml += QStringLiteral(
-                   "<c r=\"%1\" t=\"inlineStr\"><is><t xml:space=\"preserve\">%2</t></is></c>")
-                   .arg(cellRef(0, column), escapeXml(text));
+        sheet.setText(0, column, item ? item->text() : QString());
     }
-    xml += QStringLiteral("</row>");
 
     for (int row = 0; row < table.rowCount(); ++row) {
-        const int sheetRow = row + 2;
-        xml += QStringLiteral("<row r=\"%1\">").arg(sheetRow);
         for (int column = 0; column < table.columnCount(); ++column) {
             const QTableWidgetItem* item = table.item(row, column);
-            const QString text = item ? item->text() : QString();
-            if (text.isEmpty()) {
+            if (item == nullptr || item->text().isEmpty()) {
                 continue;
             }
-
-            const QString cell = cellRef(row + 1, column);
-            if (looksLikeNumber(text)) {
-                xml += QStringLiteral("<c r=\"%1\"><v>%2</v></c>").arg(cell, text);
-            } else {
-                xml += QStringLiteral(
-                           "<c r=\"%1\" t=\"inlineStr\"><is><t xml:space=\"preserve\">%2</t></is></c>")
-                           .arg(cell, escapeXml(text));
-            }
+            XlsxCell cell;
+            cell.text = item->text();
+            cell.numeric = looksLikeNumber(cell.text);
+            sheet.setCell(row + 1, column, cell);
         }
-        xml += QStringLiteral("</row>");
     }
 
-    xml += QStringLiteral("</sheetData></worksheet>");
-    return xml.toUtf8();
-}
-
-QByteArray buildCustomSheet(const XlsxSheet& sheet) {
-    QString xml = QString::fromUtf8(sheetPrologue());
-
-    if (!sheet.columnWidths().isEmpty()) {
-        xml += QStringLiteral("<cols>");
-        for (auto it = sheet.columnWidths().cbegin();
-             it != sheet.columnWidths().cend(); ++it) {
-            xml += QStringLiteral(
-                       "<col min=\"%1\" max=\"%1\" width=\"%2\" customWidth=\"1\"/>")
-                       .arg(it.key() + 1)
-                       .arg(QString::number(it.value(), 'f', 2));
-        }
-        xml += QStringLiteral("</cols>");
-    }
-
-    xml += QStringLiteral("<sheetData>");
-    for (int row = 0; row <= sheet.maxRow(); ++row) {
-        xml += QStringLiteral("<row r=\"%1\"").arg(row + 1);
-        if (sheet.rowHeights().contains(row)) {
-            xml += QStringLiteral(" ht=\"%1\" customHeight=\"1\"")
-                       .arg(QString::number(sheet.rowHeights().value(row), 'f', 2));
-        }
-        xml += QStringLiteral(">");
-
-        const QMap<int, XlsxCell> cells = sheet.rows().value(row);
-        for (auto it = cells.cbegin(); it != cells.cend(); ++it) {
-            const XlsxCell& cell = it.value();
-            const QString ref = cellRef(row, it.key());
-            if (cell.text.isEmpty()) {
-                // Empty cell still needs the style, that is where the border is.
-                xml += QStringLiteral("<c r=\"%1\" s=\"%2\"/>").arg(ref).arg(cell.style);
-            } else if (cell.style == XlsxNumber && looksLikeNumber(cell.text)) {
-                xml += QStringLiteral("<c r=\"%1\" s=\"%2\"><v>%3</v></c>")
-                           .arg(ref)
-                           .arg(cell.style)
-                           .arg(cell.text);
-            } else {
-                xml += QStringLiteral(
-                           "<c r=\"%1\" s=\"%2\" t=\"inlineStr\"><is>"
-                           "<t xml:space=\"preserve\">%3</t></is></c>")
-                           .arg(ref)
-                           .arg(cell.style)
-                           .arg(escapeXml(cell.text));
-            }
-        }
-        xml += QStringLiteral("</row>");
-    }
-    xml += QStringLiteral("</sheetData>");
-
-    if (!sheet.merges().isEmpty()) {
-        xml += QStringLiteral("<mergeCells count=\"%1\">").arg(sheet.merges().size());
-        for (const QString& range : sheet.merges()) {
-            xml += QStringLiteral("<mergeCell ref=\"%1\"/>").arg(range);
-        }
-        xml += QStringLiteral("</mergeCells>");
-    }
-
-    xml += QStringLiteral("</worksheet>");
-    return xml.toUtf8();
+    return sheet;
 }
 
 } // namespace
@@ -407,8 +467,15 @@ void XlsxSheet::setRowHeight(int row, double height) {
     rowHeights_.insert(row, height);
 }
 
-void XlsxSheet::setText(int row, int column, const QString& text, int style) {
-    rows_[row].insert(column, XlsxCell{text, style});
+void XlsxSheet::setCell(int row, int column, const XlsxCell& cell) {
+    rows_[row].insert(column, cell);
+}
+
+void XlsxSheet::setText(int row, int column, const QString& text) {
+    XlsxCell cell;
+    cell.text = text;
+    cell.numeric = looksLikeNumber(text);
+    rows_[row].insert(column, cell);
 }
 
 void XlsxSheet::merge(int topRow, int leftColumn, int bottomRow, int rightColumn) {
@@ -441,18 +508,21 @@ int XlsxSheet::maxColumn() const {
     return result;
 }
 
-bool saveTableToXlsx(const QTableWidget* table, const QString& path) {
-    if (table == nullptr || path.isEmpty()) {
-        return false;
-    }
-    return writePackage(path, buildTableSheet(*table));
-}
-
 bool saveSheetToXlsx(const XlsxSheet& sheet, const QString& path) {
     if (path.isEmpty()) {
         return false;
     }
-    return writePackage(path, buildCustomSheet(sheet));
+
+    StyleBook styles;
+    const QByteArray sheetXml = buildSheetXml(sheet, styles);
+    return writePackage(path, sheetXml, styles.stylesXml());
+}
+
+bool saveTableToXlsx(const QTableWidget* table, const QString& path) {
+    if (table == nullptr || path.isEmpty()) {
+        return false;
+    }
+    return saveSheetToXlsx(sheetFromTable(*table), path);
 }
 
 void exportTableToXlsx(QWidget* parent,

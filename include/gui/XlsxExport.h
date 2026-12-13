@@ -9,29 +9,45 @@ class QWidget;
 
 namespace attendance::gui {
 
-// Cell styles used by the hand built sheets.
-// The numbers match the cellXfs order in styles.xml.
-enum XlsxStyle {
-    XlsxPlain = 0,      // no borders
-    XlsxNumber = 1,     // borders, centered
-    XlsxText = 2,       // borders, left aligned
-    XlsxRotated = 3,    // borders, rotated title
-    XlsxSmallHead = 4,  // borders, centered, wraps words
-    XlsxBigHead = 5     // borders, bold, centered
+// Line thickness of a cell border.
+enum XlsxBorder {
+    XlsxNoBorder = 0,
+    XlsxThin = 1,
+    XlsxMedium = 2
+};
+
+// Text placement inside a cell.
+enum XlsxAlign {
+    XlsxAlignAuto = 0,
+    XlsxAlignLeft = 1,
+    XlsxAlignCenter = 2
 };
 
 // One cell of a report sheet.
 struct XlsxCell {
     QString text;
-    int style = XlsxPlain;
+    bool bold = false;
+    bool wrap = false;
+    int rotation = 0;                 // degrees, 0 = usual text
+    XlsxAlign align = XlsxAlignAuto;
+    bool numeric = false;             // store as a number, not as text
+    int left = XlsxNoBorder;
+    int right = XlsxNoBorder;
+    int top = XlsxNoBorder;
+    int bottom = XlsxNoBorder;
 };
 
-// Sheet built by hand, so merged cells and rotated headers are possible.
+// Sheet built by hand, so merged cells, borders and rotated
+// headers are possible.
 class XlsxSheet {
 public:
     void setColumnWidth(int column, double width);
     void setRowHeight(int row, double height);
-    void setText(int row, int column, const QString& text, int style);
+    void setCell(int row, int column, const XlsxCell& cell);
+
+    // Shortcut for a plain text cell without borders.
+    void setText(int row, int column, const QString& text);
+
     void merge(int topRow, int leftColumn, int bottomRow, int rightColumn);
 
     int maxRow() const;
@@ -67,4 +83,3 @@ void exportSheetToXlsx(QWidget* parent,
                        const QString& fileName);
 
 } // namespace attendance::gui
-

@@ -7,6 +7,7 @@
 #include "domain/Subject.h"
 #include "domain/Teacher.h"
 #include "gui/GuiHelpers.h"
+#include "gui/StatementSheet.h"
 #include "gui/Theme.h"
 #include "gui/Widgets.h"
 #include "gui/XlsxExport.h"
@@ -1137,67 +1138,31 @@ void ReportsPage::exportStatement() {
     }
     subjects.sort();
 
-    // Sheet has the same shape as the printed form of the university:
-    // group block on the left, then two columns per subject.
-    XlsxSheet sheet;
-    sheet.setColumnWidth(0, 5);
-    sheet.setColumnWidth(1, 42);
-    for (int index = 0; index < subjects.size(); ++index) {
-        sheet.setColumnWidth(2 + index * 2, 12);
-        sheet.setColumnWidth(3 + index * 2, 9);
-    }
+    QVector<StatementLine> lines;
+    for (const auto& student : studentsOfGroup(database_, toStdString(group))) {
+        StatementLine line;
+        line.fullName = toQString(student->getFullName());
 
-    sheet.setRowHeight(0, 150);
-    sheet.setRowHeight(1, 60);
-
-    sheet.merge(0, 0, 1, 1);
-    sheet.setText(0, 0,
-                  QStringLiteral("Группа %1\nс %2 по %3")
-                      .arg(group,
-                           statementFrom_->date().toString(
-                               QStringLiteral("dd.MM.yyyy")),
-                           statementTo_->date().toString(
-                               QStringLiteral("dd.MM.yyyy"))),
-                  XlsxBigHead);
-
-    for (int index = 0; index < subjects.size(); ++index) {
-        const int column = 2 + index * 2;
-        sheet.merge(0, column, 0, column + 1);
-        sheet.setText(0, column, subjects.at(index), XlsxRotated);
-        sheet.setText(1, column, QStringLiteral("кол-во пропусков"),
-                      XlsxSmallHead);
-        sheet.setText(1, column + 1, QStringLiteral("Оценка"), XlsxSmallHead);
-    }
-
-    const auto students = studentsOfGroup(database_, toStdString(group));
-    for (std::size_t index = 0; index < students.size(); ++index) {
-        const auto& student = students.at(index);
-        const int row = 2 + static_cast<int>(index);
-        sheet.setRowHeight(row, 18);
-
-        sheet.setText(row, 0,
-                      QString::number(static_cast<int>(index) + 1), XlsxNumber);
-        sheet.setText(row, 1, toQString(student->getFullName()), XlsxText);
-
-        for (int subjectIndex = 0; subjectIndex < subjects.size();
-             ++subjectIndex) {
-            const QString subject = subjects.at(subjectIndex);
-
+        for (const auto& subject : subjects) {
             std::vector<std::shared_ptr<Lesson>> bySubject;
             for (const auto& lesson : lessons) {
                 if (toQString(lesson->getDiscipline()) == subject) {
                     bySubject.push_back(lesson);
                 }
             }
-
             const AttendanceStats stats =
                 collectStatistics(database_, *student, bySubject);
-            const int column = 2 + subjectIndex * 2;
-            sheet.setText(row, column, QString::number(stats.unexcused),
-                          XlsxNumber);
-            sheet.setText(row, column + 1, QString(), XlsxNumber);
+            line.misses.append(stats.unexcused);
         }
+
+        lines.append(line);
     }
+
+    const XlsxSheet sheet = buildStatementSheet(
+        group,
+        statementFrom_->date().toString(QStringLiteral("dd.MM.yyyy")),
+        statementTo_->date().toString(QStringLiteral("dd.MM.yyyy")),
+        subjects, lines);
 
     exportSheetToXlsx(this, sheet,
                       QStringLiteral("vedomost_%1.xlsx").arg(group));

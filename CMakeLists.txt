@@ -109,6 +109,9 @@ if(Qt6_FOUND)
         src/gui/XlsxExport.cpp
         include/gui/XlsxExport.h
 
+        src/gui/StatementSheet.cpp
+        include/gui/StatementSheet.h
+
         include/gui/Theme.h
         include/gui/Widgets.h
         include/gui/GuiHelpers.h
