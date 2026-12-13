@@ -83,6 +83,7 @@ ReportsPage::ReportsPage(DatabaseManager& database, QWidget* parent)
     tabs->addTab(createGroupTab(), QStringLiteral("По группе"));
     tabs->addTab(createLessonTab(), QStringLiteral("По занятию"));
     tabs->addTab(createSubjectTab(), QStringLiteral("По предмету"));
+    tabs->addTab(createStatementTab(), QStringLiteral("Ведомость"));
     root->addWidget(tabs, 1);
 
     refresh();
@@ -515,6 +516,21 @@ void ReportsPage::refresh() {
         fitComboViewWidth(subjectBox_);
     }
 
+    // Groups of the statement.
+    {
+        const QString previousGroup = comboDataText(statementGroupBox_);
+        const QSignalBlocker blocker(statementGroupBox_);
+        statementGroupBox_->clear();
+        for (const auto& group : collectGroups(database_)) {
+            statementGroupBox_->addItem(group, group);
+        }
+        const int restored = statementGroupBox_->findData(previousGroup);
+        statementGroupBox_->setCurrentIndex(
+            restored >= 0 ? restored
+                          : (statementGroupBox_->count() > 0 ? 0 : -1));
+        fitComboViewWidth(statementGroupBox_);
+    }
+
     // Group and subject of the lesson report.
     {
         const QString previousGroup = comboDataText(lessonGroupBox_);
@@ -548,6 +564,7 @@ void ReportsPage::refresh() {
     buildGroupReport();
     buildLessonReport();
     buildSubjectReport();
+    buildStatementReport();
 }
 
 void ReportsPage::showTab(int index) {
@@ -897,6 +914,204 @@ void ReportsPage::buildSubjectReport() {
     subjectAbsent_->setValue(
         QString::number(total.excused + total.unexcused));
     subjectPercent_->setValue(percentText(total.attendancePercent()));
+}
+
+QWidget* ReportsPage::createStatementTab() {
+    auto* page = new QWidget(this);
+    auto* layout = new QVBoxLayout(page);
+    layout->setContentsMargins(16, 16, 16, 16);
+    layout->setSpacing(12);
+
+    auto* controls = new QHBoxLayout();
+    controls->setSpacing(10);
+
+    statementGroupBox_ = new QComboBox(page);
+    statementGroupBox_->setMinimumWidth(180);
+    makeComboSearchable(statementGroupBox_);
+    controls->addWidget(
+        formField(QStringLiteral("Группа"), statementGroupBox_, page));
+
+    statementFrom_ = new QDateEdit(QDate::currentDate().addDays(-30), page);
+    statementFrom_->setCalendarPopup(true);
+    statementFrom_->setDisplayFormat(QStringLiteral("dd.MM.yyyy"));
+    controls->addWidget(
+        formField(QStringLiteral("Начало периода"), statementFrom_, page));
+
+    statementTo_ = new QDateEdit(QDate::currentDate(), page);
+    statementTo_->setCalendarPopup(true);
+    statementTo_->setDisplayFormat(QStringLiteral("dd.MM.yyyy"));
+    controls->addWidget(
+        formField(QStringLiteral("Конец периода"), statementTo_, page));
+
+    controls->addStretch();
+
+    auto* buildButton = primaryButton(QStringLiteral("Построить"), page);
+    controls->addWidget(buildButton, 0, Qt::AlignBottom);
+
+    auto* exportButton = ghostButton(QStringLiteral("Экспорт в Excel"), page);
+    controls->addWidget(exportButton, 0, Qt::AlignBottom);
+
+    layout->addLayout(controls);
+
+    statementInfo_ = mutedLabel(QString(), page);
+    statementInfo_->setWordWrap(true);
+    layout->addWidget(statementInfo_);
+
+    statementTable_ = new QTableWidget(page);
+    configureTable(statementTable_);
+    statementTable_->horizontalHeader()->setFixedHeight(52);
+    layout->addWidget(statementTable_, 1);
+
+    connect(statementGroupBox_, &QComboBox::currentTextChanged, this,
+            [this](const QString&) { buildStatementReport(); });
+    connect(statementGroupBox_->lineEdit(), &QLineEdit::editingFinished, this,
+            [this]() { commitComboText(statementGroupBox_); });
+    connect(statementFrom_, &QDateEdit::dateChanged, this,
+            [this](const QDate&) { buildStatementReport(); });
+    connect(statementTo_, &QDateEdit::dateChanged, this,
+            [this](const QDate&) { buildStatementReport(); });
+    connect(buildButton, &QPushButton::clicked, this,
+            &ReportsPage::buildStatementReport);
+    connect(exportButton, &QPushButton::clicked, this,
+            &ReportsPage::exportStatement);
+
+    return page;
+}
+
+void ReportsPage::buildStatementReport() {
+    statementTable_->setRowCount(0);
+    statementTable_->setColumnCount(0);
+
+    const QString group = comboDataText(statementGroupBox_);
+    if (group.isEmpty()) {
+        statementInfo_->setText(QStringLiteral("Выберите группу"));
+        return;
+    }
+
+    const QString from =
+        statementFrom_->date().toString(QStringLiteral("yyyy-MM-dd"));
+    const QString to =
+        statementTo_->date().toString(QStringLiteral("yyyy-MM-dd"));
+
+    // Lessons of this group inside the period.
+    const auto lessons = lessonsOfGroup(database_, toStdString(group),
+                                        toStdString(from), toStdString(to));
+
+    // Subjects that were taught in the period, in alphabetical order.
+    QStringList subjects;
+    for (const auto& lesson : lessons) {
+        const QString subject = toQString(lesson->getDiscipline());
+        if (!subjects.contains(subject)) {
+            subjects.append(subject);
+        }
+    }
+    subjects.sort();
+
+    // Two columns for every subject: lessons and unexcused absences.
+    QStringList headers{QStringLiteral("№"), QStringLiteral("ФИО")};
+    for (const auto& subject : subjects) {
+        headers.append(subject + QLatin1Char('\n') + QStringLiteral("занятий"));
+        headers.append(QStringLiteral("\nпропущено"));
+    }
+    headers.append(QStringLiteral("Итого\nпропущено"));
+    headers.append(QStringLiteral("Посещаемость"));
+
+    statementTable_->setColumnCount(headers.size());
+    statementTable_->setHorizontalHeaderLabels(headers);
+
+    auto* header = statementTable_->horizontalHeader();
+    header->setSectionResizeMode(0, QHeaderView::Fixed);
+    statementTable_->setColumnWidth(0, 46);
+    header->setSectionResizeMode(1, QHeaderView::Stretch);
+    for (int column = 2; column < headers.size(); ++column) {
+        header->setSectionResizeMode(column, QHeaderView::Fixed);
+        const bool subjectColumn =
+            column < headers.size() - 2 && (column - 2) % 2 == 0;
+        int width = subjectColumn ? 150 : 90;
+        if (column == headers.size() - 1) {
+            width = 130;  // "Посещаемость"
+        }
+        statementTable_->setColumnWidth(column, width);
+    }
+
+    statementInfo_->setText(
+        QStringLiteral("Ведомость посещаемости · группа %1 · с %2 по %3")
+            .arg(group, statementFrom_->date().toString(QStringLiteral("dd.MM.yyyy")),
+                 statementTo_->date().toString(QStringLiteral("dd.MM.yyyy"))));
+
+    if (subjects.isEmpty()) {
+        return;
+    }
+
+    const auto students = studentsOfGroup(database_, toStdString(group));
+
+    int number = 0;
+    for (const auto& student : students) {
+        ++number;
+
+        const int row = statementTable_->rowCount();
+        statementTable_->insertRow(row);
+
+        statementTable_->setItem(row, 0,
+                                 makeItem(QString::number(number), Qt::AlignCenter));
+        statementTable_->setItem(
+            row, 1, makeItem(toQString(student->getFullName()),
+                             Qt::AlignLeft | Qt::AlignVCenter));
+
+        int totalLessons = 0;
+        int totalPresent = 0;
+        int totalUnexcused = 0;
+
+        int column = 2;
+        for (const auto& subject : subjects) {
+            std::vector<std::shared_ptr<Lesson>> bySubject;
+            for (const auto& lesson : lessons) {
+                if (toQString(lesson->getDiscipline()) == subject) {
+                    bySubject.push_back(lesson);
+                }
+            }
+
+            const AttendanceStats stats =
+                collectStatistics(database_, *student, bySubject);
+            totalLessons += stats.totalLessons;
+            totalPresent += stats.present;
+            totalUnexcused += stats.unexcused;
+
+            statementTable_->setItem(
+                row, column,
+                makeItem(QString::number(stats.totalLessons), Qt::AlignCenter));
+
+            auto* absentItem =
+                makeItem(QString::number(stats.unexcused), Qt::AlignCenter);
+            if (stats.unexcused > 0) {
+                absentItem->setForeground(QColor(theme::absentUnexcused()));
+            }
+            statementTable_->setItem(row, column + 1, absentItem);
+
+            column += 2;
+        }
+
+        statementTable_->setItem(
+            row, column,
+            makeItem(QString::number(totalUnexcused), Qt::AlignCenter));
+
+        AttendanceStats total;
+        total.totalLessons = totalLessons;
+        total.present = totalPresent;
+        auto* percentItem =
+            makeItem(percentText(total.attendancePercent()), Qt::AlignCenter);
+        if (total.attendancePercent() < 60.0) {
+            percentItem->setForeground(QColor(theme::absentUnexcused()));
+        } else {
+            percentItem->setForeground(QColor(theme::present()));
+        }
+        statementTable_->setItem(row, column + 1, percentItem);
+    }
+}
+
+void ReportsPage::exportStatement() {
+    exportTableToXlsx(this, statementTable_,
+                      QStringLiteral("statement_report.xlsx"));
 }
 
 void ReportsPage::exportStudentCsv() {

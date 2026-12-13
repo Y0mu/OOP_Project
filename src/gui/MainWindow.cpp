@@ -208,7 +208,8 @@ void MainWindow::captureScreens(const QString& directory) {
         const QStringList reportTabs = {QStringLiteral("06_reports"),
                                         QStringLiteral("07_reports_group"),
                                         QStringLiteral("08_reports_lesson"),
-                                        QStringLiteral("10_reports_subject")};
+                                        QStringLiteral("10_reports_subject"),
+                                        QStringLiteral("11_reports_statement")};
         for (int tab = 0; tab < reportTabs.size(); ++tab) {
             reportsPage_->showTab(tab);
             QApplication::processEvents();
