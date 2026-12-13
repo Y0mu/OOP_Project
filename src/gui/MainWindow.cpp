@@ -192,8 +192,7 @@ void MainWindow::captureScreens(const QString& directory) {
                                QStringLiteral("02_students"),
                                QStringLiteral("03_teachers"),
                                QStringLiteral("04_subjects"),
-                               QStringLiteral("05_lessons"),
-                               QStringLiteral("06_reports")};
+                               QStringLiteral("05_lessons")};
 
     for (int index = 0; index < names.size(); ++index) {
         switchTo(index);
@@ -205,11 +204,9 @@ void MainWindow::captureScreens(const QString& directory) {
     // Extra report tabs.
     if (reportsPage_ != nullptr) {
         switchTo(5);
-        const QStringList reportTabs = {QStringLiteral("06_reports"),
-                                        QStringLiteral("07_reports_group"),
-                                        QStringLiteral("08_reports_lesson"),
-                                        QStringLiteral("10_reports_subject"),
-                                        QStringLiteral("11_reports_statement")};
+        const QStringList reportTabs = {QStringLiteral("06_reports_group"),
+                                        QStringLiteral("07_reports_subject"),
+                                        QStringLiteral("08_reports_statement")};
         for (int tab = 0; tab < reportTabs.size(); ++tab) {
             reportsPage_->showTab(tab);
             QApplication::processEvents();

@@ -188,7 +188,6 @@ LessonsPage::LessonsPage(DatabaseManager& database, QWidget* parent)
     root->setSpacing(16);
 
     auto* header = new PageHeader(
-        QStringLiteral("Кабинет пользователя  ›  Занятия"),
         QStringLiteral("Занятия"),
         QStringLiteral("Расписание, предметы и темы занятий"),
         this);
@@ -263,6 +262,7 @@ LessonsPage::LessonsPage(DatabaseManager& database, QWidget* parent)
     table_->setColumnWidth(4, 130);
     table_->setColumnWidth(5, 90);
     table_->setSelectionBehavior(QAbstractItemView::SelectRows);
+    enableTableCopy(table_);
     table_->setSelectionMode(QAbstractItemView::SingleSelection);
     table_->setEditTriggers(QAbstractItemView::NoEditTriggers);
     table_->setAlternatingRowColors(true);

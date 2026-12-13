@@ -44,7 +44,6 @@ AttendancePage::AttendancePage(DatabaseManager& database, QWidget* parent)
     root->setSpacing(16);
 
     auto* header = new PageHeader(
-        QStringLiteral("Кабинет пользователя  ›  Посещаемость занятий"),
         QStringLiteral("Посещаемость занятий"),
         QStringLiteral("Журнал отметок по группам и предметам"),
         this);

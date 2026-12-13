@@ -30,43 +30,21 @@ public:
     void showTab(int index);
 
 private:
-    QWidget* createStudentTab();
     QWidget* createGroupTab();
-    QWidget* createLessonTab();
     QWidget* createSubjectTab();
     QWidget* createStatementTab();
 
-    void rebuildStudentList();
-    void rebuildLessonList();
-
-    void buildStudentReport();
     void buildGroupReport();
-    void buildLessonReport();
     void buildSubjectReport();
     void buildStatementReport();
 
-    void exportStudentCsv();
     void exportGroupCsv();
-    void exportLessonCsv();
     void exportSubjectCsv();
     void exportStatement();
 
-    std::pair<QString, QString> studentPeriod() const;
     std::pair<QString, QString> groupPeriod() const;
 
     DatabaseManager& database_;
-
-    QComboBox* studentGroupBox_ = nullptr;
-    QComboBox* studentBox_ = nullptr;
-    QCheckBox* studentWholePeriod_ = nullptr;
-    QDateEdit* studentFrom_ = nullptr;
-    QDateEdit* studentTo_ = nullptr;
-
-    StatCard* studentTotal_ = nullptr;
-    StatCard* studentPresent_ = nullptr;
-    StatCard* studentAbsent_ = nullptr;
-    StatCard* studentPercent_ = nullptr;
-    QTableWidget* studentTable_ = nullptr;
 
     QComboBox* groupBox_ = nullptr;
     QCheckBox* groupWholePeriod_ = nullptr;
@@ -89,16 +67,6 @@ private:
     StatCard* subjectAbsent_ = nullptr;
     StatCard* subjectPercent_ = nullptr;
     QTableWidget* subjectTable_ = nullptr;
-
-    QComboBox* lessonGroupBox_ = nullptr;
-    QComboBox* lessonSubjectBox_ = nullptr;
-    QComboBox* lessonBox_ = nullptr;
-    QLabel* lessonInfo_ = nullptr;
-
-    StatCard* lessonStudents_ = nullptr;
-    StatCard* lessonPresent_ = nullptr;
-    StatCard* lessonAbsent_ = nullptr;
-    QTableWidget* lessonTable_ = nullptr;
 
     QComboBox* statementGroupBox_ = nullptr;
     QDateEdit* statementFrom_ = nullptr;

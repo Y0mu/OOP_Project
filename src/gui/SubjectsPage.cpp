@@ -89,7 +89,6 @@ SubjectsPage::SubjectsPage(DatabaseManager& database, QWidget* parent)
     root->setSpacing(16);
 
     auto* header = new PageHeader(
-        QStringLiteral("Кабинет пользователя  ›  Предметы"),
         QStringLiteral("Предметы"),
         QStringLiteral("Список предметов для занятий"),
         this);
@@ -143,6 +142,7 @@ SubjectsPage::SubjectsPage(DatabaseManager& database, QWidget* parent)
     table_->horizontalHeader()->setSectionResizeMode(1, QHeaderView::Stretch);
     table_->setColumnWidth(0, 70);
     table_->setSelectionBehavior(QAbstractItemView::SelectRows);
+    enableTableCopy(table_);
     table_->setSelectionMode(QAbstractItemView::SingleSelection);
     table_->setEditTriggers(QAbstractItemView::NoEditTriggers);
     table_->setAlternatingRowColors(true);

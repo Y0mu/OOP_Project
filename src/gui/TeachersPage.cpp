@@ -107,7 +107,6 @@ TeachersPage::TeachersPage(DatabaseManager& database, QWidget* parent)
     root->setSpacing(16);
 
     auto* header = new PageHeader(
-        QStringLiteral("Кабинет пользователя  ›  Преподаватели"),
         QStringLiteral("Преподаватели"),
         QStringLiteral("Список преподавателей кафедры"),
         this);
@@ -166,6 +165,7 @@ TeachersPage::TeachersPage(DatabaseManager& database, QWidget* parent)
     table_->setColumnWidth(0, 70);
     table_->setColumnWidth(3, 190);
     table_->setSelectionBehavior(QAbstractItemView::SelectRows);
+    enableTableCopy(table_);
     table_->setSelectionMode(QAbstractItemView::SingleSelection);
     table_->setEditTriggers(QAbstractItemView::NoEditTriggers);
     table_->setAlternatingRowColors(true);

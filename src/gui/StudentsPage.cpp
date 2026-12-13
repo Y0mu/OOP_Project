@@ -108,7 +108,6 @@ StudentsPage::StudentsPage(DatabaseManager& database, QWidget* parent)
     root->setSpacing(16);
 
     auto* header = new PageHeader(
-        QStringLiteral("Кабинет пользователя  ›  Студенты"),
         QStringLiteral("Студенты"),
         QStringLiteral("Список студентов и учебных групп"),
         this);
@@ -174,6 +173,7 @@ StudentsPage::StudentsPage(DatabaseManager& database, QWidget* parent)
     table_->setColumnWidth(0, 70);
     table_->setColumnWidth(2, 150);
     table_->setSelectionBehavior(QAbstractItemView::SelectRows);
+    enableTableCopy(table_);
     table_->setSelectionMode(QAbstractItemView::SingleSelection);
     table_->setEditTriggers(QAbstractItemView::NoEditTriggers);
     table_->setAlternatingRowColors(true);

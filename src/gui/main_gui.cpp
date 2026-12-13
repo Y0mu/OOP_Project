@@ -2,6 +2,7 @@
 #include "database/DatabaseManager.h"
 #include "gui/MainWindow.h"
 #include "gui/Theme.h"
+#include "gui/Widgets.h"
 #include "storage/CsvDataStorage.h"
 #include "storage/SqliteDataStorage.h"
 
@@ -162,6 +163,7 @@ int main(int argc, char* argv[]) {
     application.setPalette(lightPalette);
 
     application.setStyleSheet(attendance::gui::theme::styleSheet());
+    application.installEventFilter(new attendance::gui::SelectableTextFilter(&application));
 
     attendance::DatabaseManager& database =
         attendance::DatabaseManager::getInstance();

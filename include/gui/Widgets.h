@@ -3,6 +3,8 @@
 #include "gui/Theme.h"
 
 #include <QAbstractItemView>
+#include <QApplication>
+#include <QClipboard>
 #include <QColor>
 #include <QComboBox>
 #include <QCompleter>
@@ -11,14 +13,84 @@
 #include <QFrame>
 #include <QHBoxLayout>
 #include <QLabel>
+#include <QKeySequence>
 #include <QLineEdit>
 #include <QPushButton>
+#include <QShortcut>
+#include <QTableWidget>
 #include <QVBoxLayout>
 #include <QWidget>
 
 #include <algorithm>
 
 namespace attendance::gui {
+
+// Labels can be selected with the mouse and copied with Ctrl+C.
+inline void makeTextSelectable(QLabel* label) {
+    label->setTextInteractionFlags(Qt::TextSelectableByMouse);
+}
+
+// Ctrl+C copies the selected rows of the table as text,
+// so the values can be pasted into Excel or Word.
+inline void enableTableCopy(QTableWidget* table) {
+    table->setSelectionMode(QAbstractItemView::ExtendedSelection);
+
+    auto* shortcut = new QShortcut(QKeySequence::Copy, table);
+    shortcut->setContext(Qt::WidgetWithChildrenShortcut);
+    QObject::connect(shortcut, &QShortcut::activated, table, [table]() {
+        QList<int> rows;
+        for (const QModelIndex& index : table->selectionModel()->selectedIndexes()) {
+            if (!rows.contains(index.row())) {
+                rows.append(index.row());
+            }
+        }
+        std::sort(rows.begin(), rows.end());
+        if (rows.isEmpty()) {
+            return;
+        }
+
+        QStringList lines;
+        for (int row : rows) {
+            QStringList cells;
+            for (int column = 0; column < table->columnCount(); ++column) {
+                const QTableWidgetItem* item = table->item(row, column);
+                cells.append(item ? item->text() : QString());
+            }
+            lines.append(cells.join(QLatin1Char('\t')));
+        }
+        QApplication::clipboard()->setText(lines.join(QLatin1Char('\n')));
+    });
+}
+
+// Makes every label of the app selectable, so text can be copied.
+// It is installed once on the application and works for dialogs too.
+class SelectableTextFilter final : public QObject {
+public:
+    explicit SelectableTextFilter(QObject* parent = nullptr) : QObject(parent) {}
+
+protected:
+    bool eventFilter(QObject* watched, QEvent* event) override {
+        if (event->type() == QEvent::Show || event->type() == QEvent::Polish) {
+            if (auto* label = qobject_cast<QLabel*>(watched)) {
+                makeSelectable(label);
+            }
+            auto* widget = qobject_cast<QWidget*>(watched);
+            if (widget != nullptr) {
+                for (QLabel* label : widget->findChildren<QLabel*>()) {
+                    makeSelectable(label);
+                }
+            }
+        }
+        return QObject::eventFilter(watched, event);
+    }
+
+private:
+    static void makeSelectable(QLabel* label) {
+        if (label != nullptr && label->textInteractionFlags() == Qt::NoTextInteraction) {
+            label->setTextInteractionFlags(Qt::TextSelectableByMouse);
+        }
+    }
+};
 
 // Widens the drop-down list so the longest item fits without cutting.
 // Call it again after the list was refilled with new items.
@@ -205,22 +277,16 @@ inline void commitComboText(QComboBox* combo) {
     }
 }
 
-// Page header: breadcrumb, title, subtitle
-// and space for action buttons.
+// Page header: title, subtitle and space for action buttons.
 class PageHeader : public QWidget {
 public:
-    explicit PageHeader(const QString& breadcrumb,
-                        const QString& title,
+    explicit PageHeader(const QString& title,
                         const QString& subtitle = QString(),
                         QWidget* parent = nullptr)
         : QWidget(parent) {
         auto* layout = new QVBoxLayout(this);
         layout->setContentsMargins(0, 0, 0, 0);
         layout->setSpacing(4);
-
-        auto* breadcrumbLabel = new QLabel(breadcrumb, this);
-        breadcrumbLabel->setObjectName("Breadcrumb");
-        layout->addWidget(breadcrumbLabel);
 
         auto* titleRow = new QHBoxLayout();
         titleRow->setContentsMargins(0, 0, 0, 0);
@@ -232,11 +298,13 @@ public:
 
         auto* titleLabel = new QLabel(title, this);
         titleLabel->setObjectName("PageTitle");
+        makeTextSelectable(titleLabel);
         titleColumn->addWidget(titleLabel);
 
         subtitle_ = new QLabel(subtitle, this);
         subtitle_->setObjectName("Muted");
         subtitle_->setVisible(!subtitle.isEmpty());
+        makeTextSelectable(subtitle_);
         titleColumn->addWidget(subtitle_);
 
         titleRow->addLayout(titleColumn);
@@ -274,6 +342,7 @@ public:
 
         value_ = new QLabel(QStringLiteral("—"), this);
         value_->setObjectName("StatValue");
+        makeTextSelectable(value_);
         layout->addWidget(value_);
 
         auto* captionLabel = new QLabel(caption, this);
@@ -311,12 +380,14 @@ inline QPushButton* ghostButton(const QString& text, QWidget* parent = nullptr) 
 inline QLabel* sectionTitle(const QString& text, QWidget* parent = nullptr) {
     auto* label = new QLabel(text, parent);
     label->setObjectName("SectionTitle");
+    makeTextSelectable(label);
     return label;
 }
 
 inline QLabel* mutedLabel(const QString& text, QWidget* parent = nullptr) {
     auto* label = new QLabel(text, parent);
     label->setObjectName("Muted");
+    makeTextSelectable(label);
     return label;
 }
 
