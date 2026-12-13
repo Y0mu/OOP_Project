@@ -112,6 +112,9 @@ if(Qt6_FOUND)
         src/gui/StatementSheet.cpp
         include/gui/StatementSheet.h
 
+        src/gui/ReportSheet.cpp
+        include/gui/ReportSheet.h
+
         include/gui/Theme.h
         include/gui/Widgets.h
         include/gui/GuiHelpers.h

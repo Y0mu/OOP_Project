@@ -135,7 +135,7 @@ SubjectsPage::SubjectsPage(DatabaseManager& database, QWidget* parent)
     table_ = new QTableWidget(card);
     table_->setColumnCount(2);
     table_->setHorizontalHeaderLabels(
-        {QStringLiteral("ID"), QStringLiteral("Название")});
+        {QStringLiteral("№"), QStringLiteral("Название")});
     table_->verticalHeader()->setVisible(false);
     table_->verticalHeader()->setDefaultSectionSize(38);
     table_->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Fixed);
@@ -194,7 +194,8 @@ void SubjectsPage::refresh() {
         const int row = table_->rowCount();
         table_->insertRow(row);
 
-        auto* idItem = new QTableWidgetItem(QString::number(subject->getId()));
+        // Row number, the database id is kept as hidden data.
+        auto* idItem = new QTableWidgetItem(QString::number(row + 1));
         idItem->setData(Qt::UserRole, subject->getId());
         idItem->setTextAlignment(Qt::AlignCenter);
 

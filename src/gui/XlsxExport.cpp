@@ -554,7 +554,7 @@ void exportSheetToXlsx(QWidget* parent,
                        const XlsxSheet& sheet,
                        const QString& fileName) {
     const QString path = QFileDialog::getSaveFileName(
-        parent, QStringLiteral("Экспорт ведомости в Excel"), fileName,
+        parent, QStringLiteral("Экспорт отчёта в Excel"), fileName,
         QStringLiteral("Файлы Excel (*.xlsx)"));
     if (path.isEmpty()) {
         return;
@@ -562,13 +562,13 @@ void exportSheetToXlsx(QWidget* parent,
 
     if (!saveSheetToXlsx(sheet, path)) {
         QMessageBox::warning(parent, QStringLiteral("Ошибка"),
-                             QStringLiteral("Не удалось сохранить ведомость."));
+                             QStringLiteral("Не удалось сохранить отчёт."));
         return;
     }
 
     QMessageBox::information(
         parent, QStringLiteral("Экспорт завершён"),
-        QStringLiteral("Ведомость сохранена:\n%1").arg(path));
+        QStringLiteral("Отчёт сохранён:\n%1").arg(path));
 }
 
 } // namespace attendance::gui

@@ -7,6 +7,7 @@
 #include "domain/Subject.h"
 #include "domain/Teacher.h"
 #include "gui/GuiHelpers.h"
+#include "gui/ReportSheet.h"
 #include "gui/StatementSheet.h"
 #include "gui/Theme.h"
 #include "gui/Widgets.h"
@@ -732,11 +733,36 @@ void ReportsPage::exportStatement() {
 }
 
 void ReportsPage::exportGroupCsv() {
-    exportTableToXlsx(this, groupTable_, QStringLiteral("group_report.xlsx"));
+    const QString group = comboDataText(groupBox_);
+    if (group.isEmpty()) {
+        QMessageBox::warning(this, QStringLiteral("Отчёт"),
+                             QStringLiteral("Сначала выберите группу."));
+        return;
+    }
+
+    // The table must match the chosen group before it is saved.
+    buildGroupReport();
+
+    const XlsxSheet sheet = buildReportSheet(
+        QStringLiteral("Группа %1").arg(group), *groupTable_);
+    exportSheetToXlsx(this, sheet, QStringLiteral("group_report.xlsx"));
 }
 
 void ReportsPage::exportSubjectCsv() {
-    exportTableToXlsx(this, subjectTable_, QStringLiteral("subject_report.xlsx"));
+    const QString subject = comboDataText(subjectBox_);
+    if (subject.isEmpty()) {
+        QMessageBox::warning(this, QStringLiteral("Отчёт"),
+                             QStringLiteral("Сначала выберите предмет."));
+        return;
+    }
+
+    buildSubjectReport();
+
+    const XlsxSheet sheet = buildReportSheet(
+        QStringLiteral("Отчёт по предмету \"%1\"").arg(subject),
+        *subjectTable_);
+    exportSheetToXlsx(this, sheet,
+                      QStringLiteral("subject_report.xlsx"));
 }
 
 } // namespace attendance::gui

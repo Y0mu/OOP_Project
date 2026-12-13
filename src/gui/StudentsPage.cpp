@@ -164,7 +164,7 @@ StudentsPage::StudentsPage(DatabaseManager& database, QWidget* parent)
     table_ = new QTableWidget(card);
     table_->setColumnCount(3);
     table_->setHorizontalHeaderLabels(
-        {QStringLiteral("ID"), QStringLiteral("ФИО"), QStringLiteral("Группа")});
+        {QStringLiteral("№"), QStringLiteral("ФИО"), QStringLiteral("Группа")});
     table_->verticalHeader()->setVisible(false);
     table_->verticalHeader()->setDefaultSectionSize(38);
     table_->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Fixed);
@@ -254,7 +254,8 @@ void StudentsPage::refresh() {
         const int row = table_->rowCount();
         table_->insertRow(row);
 
-        auto* idItem = new QTableWidgetItem(QString::number(student->getId()));
+        // Row number, the database id is kept as hidden data.
+        auto* idItem = new QTableWidgetItem(QString::number(row + 1));
         idItem->setData(Qt::UserRole, student->getId());
         idItem->setTextAlignment(Qt::AlignCenter);
 

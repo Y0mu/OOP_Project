@@ -241,7 +241,7 @@ LessonsPage::LessonsPage(DatabaseManager& database, QWidget* parent)
 
     table_ = new QTableWidget(card);
     table_->setColumnCount(7);
-    table_->setHorizontalHeaderLabels({QStringLiteral("ID"),
+    table_->setHorizontalHeaderLabels({QStringLiteral("№"),
                                        QStringLiteral("Дата"),
                                        QStringLiteral("Предмет"),
                                        QStringLiteral("Тема"),
@@ -351,7 +351,8 @@ void LessonsPage::refresh() {
         const int row = table_->rowCount();
         table_->insertRow(row);
 
-        auto* idItem = new QTableWidgetItem(QString::number(lesson->getId()));
+        // Row number, the database id is kept as hidden data.
+        auto* idItem = new QTableWidgetItem(QString::number(row + 1));
         idItem->setData(Qt::UserRole, lesson->getId());
         idItem->setTextAlignment(Qt::AlignCenter);
 
