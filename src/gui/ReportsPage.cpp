@@ -1015,6 +1015,7 @@ void ReportsPage::buildStatementReport() {
     }
     headers.append(QStringLiteral("Итого\nпропущено"));
     headers.append(QStringLiteral("Посещаемость"));
+    headers.append(QString());  // spacer, takes the leftover width
 
     statementTable_->setColumnCount(headers.size());
     statementTable_->setHorizontalHeaderLabels(headers);
@@ -1022,17 +1023,19 @@ void ReportsPage::buildStatementReport() {
     auto* header = statementTable_->horizontalHeader();
     header->setSectionResizeMode(0, QHeaderView::Fixed);
     statementTable_->setColumnWidth(0, 46);
-    header->setSectionResizeMode(1, QHeaderView::Stretch);
-    for (int column = 2; column < headers.size(); ++column) {
+    // Full names stay readable, the table is scrolled sideways if needed.
+    header->setSectionResizeMode(1, QHeaderView::ResizeToContents);
+    for (int column = 2; column < headers.size() - 1; ++column) {
         header->setSectionResizeMode(column, QHeaderView::Fixed);
         const bool subjectColumn =
-            column < headers.size() - 2 && (column - 2) % 2 == 0;
+            column < headers.size() - 3 && (column - 2) % 2 == 0;
         int width = subjectColumn ? 150 : 90;
-        if (column == headers.size() - 1) {
+        if (column == headers.size() - 2) {
             width = 130;  // "Посещаемость"
         }
         statementTable_->setColumnWidth(column, width);
     }
+    header->setSectionResizeMode(headers.size() - 1, QHeaderView::Stretch);
 
     statementInfo_->setText(
         QStringLiteral("Ведомость посещаемости · группа %1 · с %2 по %3")
