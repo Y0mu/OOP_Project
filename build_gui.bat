@@ -17,5 +17,4 @@ if errorlevel 1 exit /b 1
 
 echo.
 echo Сборка завершена:
-echo   консольная версия : build-gui\attendance.exe
 echo   графическая версия: build-gui\attendance_gui.exe

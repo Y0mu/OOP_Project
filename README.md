@@ -2,7 +2,7 @@
 
 Курсовая работа по дисциплине «Основы объектно-ориентированного программирования».
 
-Консольное и графическое приложение на **C++17**: учёт студентов, занятий и отметок
+Графическое приложение на **C++17**: учёт студентов, занятий и отметок
 о посещении, отчёты и выгрузка ведомости в Excel. Данные хранятся в **SQLite**.
 
 ![Журнал посещаемости](docs/screenshots/01_attendance.png)
@@ -35,7 +35,7 @@
 - Паттерны: `DatabaseManager` (Singleton), `IEntityFactory` (Factory Method),
   `IReportStrategy` (Strategy), `IDataStorage` (абстракция хранения: CSV и SQLite).
 - Код разделён на `include/` (заголовки) и `src/` (реализация); ядро не зависит от Qt,
-  поэтому консольная версия собирается отдельно от графической.
+  интерфейс вынесен в отдельный слой `gui/`.
 
 ## Сборка
 
@@ -46,17 +46,12 @@ C:\msys64\usr\bin\pacman.exe -S --needed mingw-w64-x86_64-qt6-base mingw-w64-x86
 ```
 
 ```powershell
-# графическая + консольная версии
+# графическая версия
 .\build_gui.bat
 
 # или вручную
 cmake -S . -B build-gui -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH=C:/msys64/mingw64
 cmake --build build-gui
-```
-
-```powershell
-# только консольная версия
-.\build.bat
 ```
 
 Чтобы `attendance_gui.exe` запускался без MSYS2 в `PATH`:
@@ -86,9 +81,6 @@ build-gui\attendance_gui.exe --database data\group.db
 
 # импорт старых CSV при первом запуске
 build-gui\attendance_gui.exe --database data\new.db --csv-dir data\demo
-
-# консольная версия
-build-gui\attendance.exe --demo
 ```
 
 ## Структура

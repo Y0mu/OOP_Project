@@ -44,15 +44,6 @@ else()
     target_compile_options(attendance_core PUBLIC -Wall -Wextra -Wpedantic)
 endif()
 
-# Console version.
-add_executable(attendance
-    src/main.cpp
-    src/ui/ConsoleApplication.cpp
-    src/ui/DemoScenario.cpp
-)
-
-target_link_libraries(attendance PRIVATE attendance_core)
-
 # Qt GUI + SQLite.
 # Hint for CMake if Qt is in the default MSYS2 folder.
 if(NOT DEFINED CMAKE_PREFIX_PATH AND EXISTS "C:/msys64/mingw64/lib/cmake/Qt6")
