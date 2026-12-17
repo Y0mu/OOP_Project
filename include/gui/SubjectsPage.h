@@ -12,16 +12,19 @@ class DatabaseManager;
 
 namespace attendance::gui {
 
-// Page with the subject list.
+/// @brief Page with the subject list, search and CRUD dialogs.
 class SubjectsPage final : public QWidget {
     Q_OBJECT
 
 public:
+    /// @brief Creates the page for the database.
     explicit SubjectsPage(DatabaseManager& database, QWidget* parent = nullptr);
 
+    /// @brief Reloads the subject list with the current search.
     void refresh();
 
 signals:
+    /// @brief Emitted when the subject list was changed.
     void dataChanged();
 
 private:

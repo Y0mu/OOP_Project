@@ -19,14 +19,21 @@ namespace attendance::gui {
 
 class StatCard;
 
-// Reports page.
+/// @brief Reports page with three tabs: group, subject and statement.
+///
+/// Every tab builds its table from the database and can be exported
+/// to an Excel file (.xlsx).
 class ReportsPage final : public QWidget {
     Q_OBJECT
 
 public:
+    /// @brief Creates the page for the database.
     explicit ReportsPage(DatabaseManager& database, QWidget* parent = nullptr);
 
+    /// @brief Reloads filter lists and rebuilds all tabs.
     void refresh();
+    /// @brief Switches to a tab by its index.
+    /// @param index Zero-based tab index.
     void showTab(int index);
 
 private:

@@ -2,6 +2,9 @@
 build/
 build-gui/
 
+# Generated Doxygen documentation
+docs/doxygen/
+
 # Local databases (they contain real student data)
 data/*.db
 data/*.db-journal

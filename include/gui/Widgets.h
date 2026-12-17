@@ -25,13 +25,15 @@
 
 namespace attendance::gui {
 
-// Labels can be selected with the mouse and copied with Ctrl+C.
+/// @brief Makes a label selectable with the mouse and copyable with Ctrl+C.
 inline void makeTextSelectable(QLabel* label) {
     label->setTextInteractionFlags(Qt::TextSelectableByMouse);
 }
 
-// Ctrl+C copies the selected rows of the table as text,
-// so the values can be pasted into Excel or Word.
+/// @brief Adds Ctrl+C support to a table.
+///
+/// Copies the selected rows as tab-separated text, so the values can be
+/// pasted into Excel or Word.
 inline void enableTableCopy(QTableWidget* table) {
     table->setSelectionMode(QAbstractItemView::ExtendedSelection);
 
@@ -62,8 +64,9 @@ inline void enableTableCopy(QTableWidget* table) {
     });
 }
 
-// Makes every label of the app selectable, so text can be copied.
-// It is installed once on the application and works for dialogs too.
+/// @brief Makes every label of the app selectable, so text can be copied.
+///
+/// Installed once on the application and works for dialogs too.
 class SelectableTextFilter final : public QObject {
 public:
     explicit SelectableTextFilter(QObject* parent = nullptr) : QObject(parent) {}
@@ -92,8 +95,9 @@ private:
     }
 };
 
-// Widens the drop-down list so the longest item fits without cutting.
-// Call it again after the list was refilled with new items.
+/// @brief Widens the drop-down list so the longest item fits.
+///
+/// Call it again after the list was refilled with new items.
 inline void fitComboViewWidth(QComboBox* combo) {
     if (combo->count() == 0) {
         return;
@@ -109,8 +113,9 @@ inline void fitComboViewWidth(QComboBox* combo) {
     combo->view()->setMinimumWidth(width);
 }
 
-// Opens the whole list when the field is clicked.
-// Typing then narrows the list down.
+/// @brief Opens the whole list when the field is clicked.
+///
+/// Typing then narrows the list down by any part of the text.
 class ComboListOnClick final : public QObject {
 public:
     ComboListOnClick(QComboBox* combo, int visibleRows)
@@ -168,8 +173,10 @@ private:
     int visibleRows_;
 };
 
-// Small searchable combo: 5 visible rows with a scrollbar,
-// typing filters the list by any part of the text.
+/// @brief Turns a combo into a small searchable drop-down list.
+///
+/// Shows the given number of rows with a scrollbar; typing filters the
+/// list by any part of the text.
 inline void makeComboSearchable(QComboBox* combo, int visibleRows = 5) {
     combo->setEditable(true);
     combo->setInsertPolicy(QComboBox::NoInsert);
@@ -201,9 +208,10 @@ inline void makeComboSearchable(QComboBox* combo, int visibleRows = 5) {
     }
 }
 
-// Finds the item that matches the typed text:
-// exact match first, then a single partial match.
-// Returns -1 when nothing matches.
+/// @brief Finds the item that matches the typed text.
+///
+/// Exact match first, then a single partial match.
+/// @return Item index or -1 when nothing matches or there are several matches.
 inline int findComboIndex(const QComboBox* combo) {
     const QString typed = combo->currentText().trimmed();
     if (typed.isEmpty()) {
@@ -232,20 +240,23 @@ inline int findComboIndex(const QComboBox* combo) {
     return partial;
 }
 
-// Id stored in the resolved item, or -1.
+/// @brief ID stored in the resolved item.
+/// @return Stored ID or -1 when the item cannot be resolved.
 inline int comboId(const QComboBox* combo) {
     const int index = findComboIndex(combo);
     return index < 0 ? -1 : combo->itemData(index).toInt();
 }
 
-// Canonical text of the resolved item, or empty string.
+/// @brief Canonical text of the resolved item.
+/// @return Item text or an empty string when nothing matches.
 inline QString comboText(const QComboBox* combo) {
     const int index = findComboIndex(combo);
     return index < 0 ? QString() : combo->itemText(index);
 }
 
-// Data of the resolved item as text.
-// If the typed text does not match anything, the current item is used.
+/// @brief Data of the resolved item as text.
+///
+/// If the typed text does not match anything, the current item is used.
 inline QString comboDataText(const QComboBox* combo) {
     int index = findComboIndex(combo);
     if (index < 0) {
@@ -254,14 +265,15 @@ inline QString comboDataText(const QComboBox* combo) {
     return index < 0 ? QString() : combo->itemData(index).toString();
 }
 
-// Leaves the combo empty, so clicking it shows the whole list.
+/// @brief Leaves the combo empty, so clicking it shows the whole list.
 inline void clearComboSelection(QComboBox* combo) {
     combo->setCurrentIndex(-1);
     combo->setEditText(QString());
 }
 
-// After typing, picks the item that matches the typed text.
-// If nothing matches, the text is set back to the current item.
+/// @brief Picks the item that matches the typed text.
+///
+/// If nothing matches, the text is set back to the current item.
 inline void commitComboText(QComboBox* combo) {
     const int index = findComboIndex(combo);
     if (index >= 0) {
@@ -277,9 +289,10 @@ inline void commitComboText(QComboBox* combo) {
     }
 }
 
-// Page header: title, subtitle and space for action buttons.
+/// @brief Page header: title, subtitle and space for action buttons.
 class PageHeader : public QWidget {
 public:
+    /// @brief Creates a header with a title and an optional subtitle.
     explicit PageHeader(const QString& title,
                         const QString& subtitle = QString(),
                         QWidget* parent = nullptr)
@@ -318,8 +331,10 @@ public:
         layout->addLayout(titleRow);
     }
 
+    /// @return Layout where action buttons can be added.
     QHBoxLayout* actions() const { return actions_; }
 
+    /// @brief Changes the subtitle. An empty text hides it.
     void setSubtitle(const QString& text) {
         subtitle_->setText(text);
         subtitle_->setVisible(!text.isEmpty());
@@ -330,9 +345,10 @@ private:
     QHBoxLayout* actions_ = nullptr;
 };
 
-// Card with a big number (report stat).
+/// @brief Card with a big number and a small caption (report stat).
 class StatCard : public QFrame {
 public:
+    /// @brief Creates a card with the given caption.
     explicit StatCard(const QString& caption, QWidget* parent = nullptr)
         : QFrame(parent) {
         setObjectName("Card");
@@ -351,18 +367,21 @@ public:
         layout->addWidget(captionLabel);
     }
 
+    /// @brief Sets the big value of the card.
     void setValue(const QString& value) { value_->setText(value); }
 
 private:
     QLabel* value_ = nullptr;
 };
 
+/// @brief Creates a styled card frame.
 inline QFrame* createCard(QWidget* parent = nullptr) {
     auto* card = new QFrame(parent);
     card->setObjectName("Card");
     return card;
 }
 
+/// @brief Creates a green primary button.
 inline QPushButton* primaryButton(const QString& text, QWidget* parent = nullptr) {
     auto* button = new QPushButton(text, parent);
     button->setObjectName("Primary");
@@ -370,6 +389,7 @@ inline QPushButton* primaryButton(const QString& text, QWidget* parent = nullptr
     return button;
 }
 
+/// @brief Creates a white button with a green frame.
 inline QPushButton* ghostButton(const QString& text, QWidget* parent = nullptr) {
     auto* button = new QPushButton(text, parent);
     button->setObjectName("Ghost");
@@ -377,6 +397,7 @@ inline QPushButton* ghostButton(const QString& text, QWidget* parent = nullptr) 
     return button;
 }
 
+/// @brief Creates a bold section title label.
 inline QLabel* sectionTitle(const QString& text, QWidget* parent = nullptr) {
     auto* label = new QLabel(text, parent);
     label->setObjectName("SectionTitle");
@@ -384,6 +405,7 @@ inline QLabel* sectionTitle(const QString& text, QWidget* parent = nullptr) {
     return label;
 }
 
+/// @brief Creates a muted caption label.
 inline QLabel* mutedLabel(const QString& text, QWidget* parent = nullptr) {
     auto* label = new QLabel(text, parent);
     label->setObjectName("Muted");
@@ -391,7 +413,7 @@ inline QLabel* mutedLabel(const QString& text, QWidget* parent = nullptr) {
     return label;
 }
 
-// Caption above an input field.
+/// @brief Creates a small caption above an input field.
 inline QWidget* formField(const QString& caption,
                           QWidget* input,
                           QWidget* parent = nullptr) {
@@ -404,7 +426,7 @@ inline QWidget* formField(const QString& caption,
     return container;
 }
 
-// Legend item with a colored square.
+/// @brief Creates a legend item with a colored square and a caption.
 inline QWidget* legendItem(const QColor& color,
                            const QString& text,
                            QWidget* parent = nullptr) {

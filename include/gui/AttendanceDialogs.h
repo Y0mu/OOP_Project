@@ -18,15 +18,19 @@ class DatabaseManager;
 
 namespace attendance::gui {
 
-// "Create attendance" dialog, like in the university system:
-// discipline, group, type, teacher, date and topic.
+/// @brief "Create attendance" dialog, like in the university system.
+///
+/// Lets the user pick a discipline, group, type, teacher, date and topic,
+/// or import lessons from a weekly schedule.
 class CreateAttendanceDialog final : public QDialog {
     Q_OBJECT
 
 public:
+    /// @brief Creates the dialog for the database.
     explicit CreateAttendanceDialog(DatabaseManager& database,
                                     QWidget* parent = nullptr);
 
+    /// @return ID of the created lesson, or zero if nothing was created.
     int createdLessonId() const noexcept { return createdLessonId_; }
 
 private:
@@ -45,15 +49,18 @@ private:
     int createdLessonId_ = 0;
 };
 
-// Schedule import: creates a series
-// of lessons by weekday (like the university system).
+/// @brief Schedule import dialog.
+///
+/// Creates a series of lessons by weekday, like in the university system.
 class ScheduleImportDialog final : public QDialog {
     Q_OBJECT
 
 public:
+    /// @brief Creates the dialog for the database.
     explicit ScheduleImportDialog(DatabaseManager& database,
                                   QWidget* parent = nullptr);
 
+    /// @return Number of the created lessons.
     int createdCount() const noexcept { return createdCount_; }
 
 private:

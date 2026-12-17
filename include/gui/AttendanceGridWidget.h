@@ -10,48 +10,60 @@
 
 namespace attendance::gui {
 
-// One grid column = one lesson.
+/// @brief One grid column = one lesson.
 struct GridColumn {
-    int lessonId = 0;
-    QString shortDate;   // 03.11
-    QString fullDate;    // 03.11.2026
-    QString typeText;    // "Lecture"
-    QString discipline;
-    QString topic;
+    int lessonId = 0;    ///< Lesson ID.
+    QString shortDate;   ///< Date as "03.11".
+    QString fullDate;    ///< Date as "03.11.2026".
+    QString typeText;    ///< Russian lesson type.
+    QString discipline;  ///< Subject name.
+    QString topic;       ///< Lesson topic.
 };
 
-// One grid row = one student.
+/// @brief One grid row = one student.
 struct GridRow {
-    int studentId = 0;
-    QString fullName;
-    QString group;
+    int studentId = 0;  ///< Student ID.
+    QString fullName;   ///< Full name.
+    QString group;      ///< Group number.
 };
 
-// Attendance grid: students x lessons.
-// Drawn with QPainter to look like the university system:
-// green header, striped rows, colored square marks.
-// Left click changes status, right click opens a menu.
+/// @brief Attendance grid: students x lessons.
+///
+/// Drawn with QPainter to look like the university system: green header,
+/// striped rows and colored square marks. Left click changes the status,
+/// right click opens a menu.
 class AttendanceGridWidget final : public QWidget {
     Q_OBJECT
 
 public:
+    /// @brief Creates an empty grid widget.
     explicit AttendanceGridWidget(QWidget* parent = nullptr);
 
+    /// @brief Sets the columns (lessons) and rows (students).
     void setContent(const QVector<GridColumn>& columns,
                     const QVector<GridRow>& rows);
+    /// @brief Sets all marks at once; a key is (studentId, lessonId).
     void setStatuses(const QHash<quint64, AttendanceStatus>& statuses);
 
-    // Repaints one cell only; status < 0 clears the mark.
+    /// @brief Repaints one cell only.
+    /// @param studentId Student ID.
+    /// @param lessonId Lesson ID.
+    /// @param status New status, or a negative value to clear the mark.
     void setCellStatus(int studentId, int lessonId, int status);
 
+    /// @brief Disables or enables mouse editing of the marks.
     void setReadOnly(bool readOnly);
 
+    /// @return True when there are columns and rows to draw.
     bool hasData() const noexcept;
     QSize sizeHint() const override;
     QSize minimumSizeHint() const override;
 
 signals:
-    // status = -1 means "clear mark".
+    /// @brief Emitted when the user clicks a cell.
+    /// @param studentId Student ID.
+    /// @param lessonId Lesson ID.
+    /// @param status New status, or -1 to clear the mark.
     void statusChangeRequested(int studentId, int lessonId, int status);
 
 protected:

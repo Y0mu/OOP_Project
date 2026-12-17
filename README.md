@@ -72,6 +72,25 @@ cmake --build build-gui --target deploy_gui
 ctest --test-dir build-gui --output-on-failure
 ```
 
+## Документация (Doxygen)
+
+Заголовки в `include/` размечены Doxygen-комментариями, а `Doxyfile` собирает
+HTML-документацию со всеми классами, методами и графами наследования.
+
+```powershell
+# один раз: Doxygen и Graphviz для диаграмм классов
+C:\msys64\usr\bin\pacman.exe -S --needed mingw-w64-x86_64-doxygen mingw-w64-x86_64-graphviz
+
+# сборка документации
+.\docs.bat
+# или
+doxygen Doxyfile
+# или через CMake
+cmake --build build-gui --target docs
+```
+
+Готовая документация открывается в браузере: `docs/doxygen/html/index.html`.
+
 ## Запуск
 
 ```powershell

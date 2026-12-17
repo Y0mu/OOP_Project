@@ -10,6 +10,16 @@ set(CMAKE_AUTOMOC ON)
 
 include(CTest)
 
+find_package(Doxygen QUIET)
+if(DOXYGEN_FOUND)
+    add_custom_target(docs
+        COMMAND ${DOXYGEN_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/Doxyfile
+        WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+        COMMENT "Generating Doxygen documentation in docs/doxygen/html"
+        VERBATIM
+    )
+endif()
+
 # Core lib. No Qt here.
 add_library(attendance_core STATIC
     src/core/TextUtils.cpp

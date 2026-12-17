@@ -22,15 +22,20 @@ class StudentsPage;
 class TeachersPage;
 class LessonsPage;
 class ReportsPage;
-// Main window: sidebar and page stack.
+/// @brief Main window: sidebar, page stack and status counters.
 class MainWindow final : public QMainWindow {
     Q_OBJECT
 
 public:
+    /// @brief Creates the main window for the database.
+    /// @param database Data source for all pages.
+    /// @param parent Qt parent widget.
     explicit MainWindow(DatabaseManager& database, QWidget* parent = nullptr);
 
-    // Used for automatic UI checks:
-    // saves a screenshot of every page.
+    /// @brief Saves a screenshot of every page and closes the app.
+    ///
+    /// Used for automatic UI checks and for the README screenshots.
+    /// @param directory Directory for the PNG files.
     void captureScreens(const QString& directory);
 
 protected:

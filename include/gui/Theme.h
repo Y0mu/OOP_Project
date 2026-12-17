@@ -2,33 +2,51 @@
 
 #include <QString>
 
-// Colors for the whole UI,
-// like the university system: green accent,
-// light cards and status colors.
+/// @brief Colors and styles for the whole UI.
+///
+/// Looks like the university system: green accent, light cards and
+/// status colors.
 namespace attendance::gui::theme {
 
+/// @brief Main green accent.
 inline const char* primary() { return "#5CB800"; }
+/// @brief Accent on mouse hover.
 inline const char* primaryHover() { return "#52A600"; }
+/// @brief Accent on mouse press.
 inline const char* primaryPressed() { return "#478F00"; }
+/// @brief Light green background for selected items.
 inline const char* primarySoft() { return "#EFF8E3"; }
 
+/// @brief Page background.
 inline const char* pageBackground() { return "#F3F5F6"; }
+/// @brief Card background.
 inline const char* cardBackground() { return "#FFFFFF"; }
+/// @brief Sidebar background.
 inline const char* sidebarBackground() { return "#FFFFFF"; }
+/// @brief Normal border color.
 inline const char* border() { return "#E2E6E9"; }
+/// @brief Border color on hover.
 inline const char* borderStrong() { return "#CBD2D8"; }
 
+/// @brief Main text color.
 inline const char* text() { return "#2C3238"; }
+/// @brief Secondary text color.
 inline const char* textMuted() { return "#7B848C"; }
+/// @brief Text color on the green accent.
 inline const char* textOnPrimary() { return "#FFFFFF"; }
 
+/// @brief Color of a present student.
 inline const char* present() { return "#56B949"; }
+/// @brief Color of an unexcused absence.
 inline const char* absentUnexcused() { return "#E5484D"; }
+/// @brief Color of an excused absence.
 inline const char* absentExcused() { return "#F5A623"; }
+/// @brief Color of a cell without a mark.
 inline const char* notMarked() { return "#E4E7EA"; }
+/// @brief Border of a cell without a mark.
 inline const char* notMarkedBorder() { return "#C6CCD2"; }
 
-// App style sheet.
+/// @brief Returns the QSS style sheet for the whole application.
 inline QString styleSheet() {
     return QStringLiteral(R"qss(
 * {
