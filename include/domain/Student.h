@@ -6,28 +6,28 @@
 
 namespace attendance {
 
-/// @brief Student: a Person with a group number.
+/// @brief Студент: Person с номером группы.
 class Student final : public Person {
 public:
-    /// @brief Creates a student with checked fields.
-    /// @param id Positive unique ID.
-    /// @param fullName Full name of the student.
-    /// @param groupNumber Group number, for example "25943".
-    /// @throws ValidationException When a field is not valid.
+    /// @brief Создаёт студента с проверенными полями.
+    /// @param id Положительный уникальный ID.
+    /// @param fullName ФИО студента.
+    /// @param groupNumber Номер группы, например "25943".
+    /// @throws ValidationException Если какое-либо поле некорректно.
     Student(int id, std::string fullName, std::string groupNumber);
 
-    /// @return Group number.
+    /// @return Номер группы.
     const std::string& getGroupNumber() const noexcept;
-    /// @brief Changes the group number after validation.
-    /// @param groupNumber New group number.
-    /// @throws ValidationException When the group number is not valid.
+    /// @brief Меняет номер группы после проверки.
+    /// @param groupNumber Новый номер группы.
+    /// @throws ValidationException Если номер группы некорректен.
     void setGroupNumber(const std::string& groupNumber);
 
-    /// @return Always "student".
+    /// @return Всегда "student".
     std::string getRole() const override;
-    /// @return Always "Студент".
+    /// @return Всегда "Студент".
     std::string getRoleRu() const override;
-    /// @brief Prints the person fields and the group number.
+    /// @brief Печатает поля Person и номер группы.
     void printInfo(std::ostream& out) const override;
 
 private:

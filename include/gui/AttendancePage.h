@@ -18,26 +18,26 @@ namespace attendance::gui {
 
 class AttendanceGridWidget;
 class SaveScheduler;
-/// @brief Attendance page: group and discipline filters, grid and actions.
+/// @brief Страница посещаемости: фильтры группы и предмета, сетка и действия.
 ///
-/// Shows the journal "students x lessons", changes marks on click,
-/// marks all students as present and switches the archive mode.
+/// Показывает журнал «студенты × занятия», меняет отметки по клику,
+/// отмечает всех студентов присутствующими и включает режим архива.
 class AttendancePage final : public QWidget {
     Q_OBJECT
 
 public:
-    /// @brief Creates the page for the database.
+    /// @brief Создаёт страницу для базы данных.
     explicit AttendancePage(DatabaseManager& database,
                             QWidget* parent = nullptr);
 
-    /// @brief Reloads filters, the grid and the summary.
+    /// @brief Заново загружает фильтры, сетку и сводку.
     void refresh();
 
-    /// @brief Writes pending changes now (called on page switch and before exit).
+    /// @brief Сразу записывает отложенные изменения (при переходе и выходе).
     void flushSaves();
 
 signals:
-    /// @brief Emitted when marks or lessons were changed.
+    /// @brief Испускается при изменении отметок или занятий.
     void dataChanged();
 
 private:

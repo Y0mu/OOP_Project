@@ -12,19 +12,19 @@ class DatabaseManager;
 
 namespace attendance::gui {
 
-/// @brief Teachers page: list, search and CRUD dialogs.
+/// @brief Страница преподавателей: список, поиск и CRUD-диалоги.
 class TeachersPage final : public QWidget {
     Q_OBJECT
 
 public:
-    /// @brief Creates the page for the database.
+    /// @brief Создаёт страницу для базы данных.
     explicit TeachersPage(DatabaseManager& database, QWidget* parent = nullptr);
 
-    /// @brief Reloads the teacher list with the current search.
+    /// @brief Заново загружает список преподавателей с текущим поиском.
     void refresh();
 
 signals:
-    /// @brief Emitted when the teacher list was changed.
+    /// @brief Испускается при изменении списка преподавателей.
     void dataChanged();
 
 private:

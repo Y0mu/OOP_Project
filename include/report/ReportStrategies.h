@@ -6,22 +6,22 @@
 
 namespace attendance {
 
-/// @brief Text report for one student: totals for the period.
+/// @brief Текстовый отчёт по одному студенту: итоги за период.
 class StudentReportStrategy final : public IReportStrategy {
 public:
-    /// @brief Creates a student report.
-    /// @param studentId Positive student ID.
-    /// @param fromDate First day or empty for no limit.
-    /// @param toDate Last day or empty for no limit.
-    /// @throws ValidationException When the ID or the period is not valid.
+    /// @brief Создаёт отчёт по студенту.
+    /// @param studentId Положительный ID студента.
+    /// @param fromDate Первый день или пустая строка без ограничения.
+    /// @param toDate Последний день или пустая строка без ограничения.
+    /// @throws ValidationException Если ID или период некорректны.
     StudentReportStrategy(int studentId,
                           std::string fromDate = "",
                           std::string toDate = "");
 
     /// @return "Сводка по студенту".
     std::string getName() const override;
-    /// @brief Builds a summary and a list of the student's lessons.
-    /// @throws NotFoundException When the student does not exist.
+    /// @brief Строит сводку и список занятий студента.
+    /// @throws NotFoundException Если студент не найден.
     std::string generate(const DatabaseManager& database) const override;
 
 private:
@@ -30,21 +30,21 @@ private:
     std::string toDate_;
 };
 
-/// @brief Text report for a group and period: one line per student.
+/// @brief Текстовый отчёт по группе за период: строка на каждого студента.
 class GroupReportStrategy final : public IReportStrategy {
 public:
-    /// @brief Creates a group report.
-    /// @param groupNumber Group number.
-    /// @param fromDate First day or empty for no limit.
-    /// @param toDate Last day or empty for no limit.
-    /// @throws ValidationException When the group or the period is not valid.
+    /// @brief Создаёт отчёт по группе.
+    /// @param groupNumber Номер группы.
+    /// @param fromDate Первый день или пустая строка без ограничения.
+    /// @param toDate Последний день или пустая строка без ограничения.
+    /// @throws ValidationException Если группа или период некорректны.
     GroupReportStrategy(std::string groupNumber,
                         std::string fromDate = "",
                         std::string toDate = "");
 
     /// @return "Сводка по группе".
     std::string getName() const override;
-    /// @brief Builds a table for every student and totals for the group.
+    /// @brief Строит таблицу по студентам и итоги по группе.
     std::string generate(const DatabaseManager& database) const override;
 
 private:
@@ -53,18 +53,18 @@ private:
     std::string toDate_;
 };
 
-/// @brief Text report for one lesson: who was present and who was not.
+/// @brief Текстовый отчёт по занятию: кто пришёл, а кто нет.
 class LessonReportStrategy final : public IReportStrategy {
 public:
-    /// @brief Creates a lesson report.
-    /// @param lessonId Positive lesson ID.
-    /// @throws ValidationException When the ID is not positive.
+    /// @brief Создаёт отчёт по занятию.
+    /// @param lessonId Положительный ID занятия.
+    /// @throws ValidationException Если ID не положительный.
     explicit LessonReportStrategy(int lessonId);
 
     /// @return "Сводка по занятию".
     std::string getName() const override;
-    /// @brief Builds the lesson info, totals and a list of students.
-    /// @throws NotFoundException When the lesson does not exist.
+    /// @brief Строит сведения о занятии, итоги и список студентов.
+    /// @throws NotFoundException Если занятие не найдено.
     std::string generate(const DatabaseManager& database) const override;
 
 private:

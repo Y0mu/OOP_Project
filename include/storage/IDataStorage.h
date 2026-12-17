@@ -4,26 +4,26 @@
 
 namespace attendance {
 
-/// @brief Storage interface (CSV, SQLite or another format).
+/// @brief Интерфейс хранилища (CSV, SQLite или другой формат).
 ///
-/// DatabaseManager works only with this interface, so the storage can be
-/// replaced without changing the business logic.
+/// DatabaseManager работает только с этим интерфейсом, поэтому хранилище
+/// можно заменить, не меняя бизнес-логику.
 class IDataStorage {
 public:
     virtual ~IDataStorage() = default;
 
-    /// @brief Checks whether saved data exists on disk.
-    /// @return True when there is a file or a database to load.
+    /// @brief Проверяет, есть ли сохранённые данные на диске.
+    /// @return true, если есть файл или база данных для загрузки.
     virtual bool exists() const = 0;
 
-    /// @brief Loads all data as one snapshot.
-    /// @return Empty snapshot when nothing is saved yet.
-    /// @throws StorageException When the data cannot be read.
+    /// @brief Загружает все данные одним снимком.
+    /// @return Пустой снимок, если ещё ничего не сохранено.
+    /// @throws StorageException Если данные не удаётся прочитать.
     virtual DatabaseSnapshot load() const = 0;
 
-    /// @brief Saves the whole snapshot.
-    /// @param snapshot Data to save.
-    /// @throws StorageException When the data cannot be written.
+    /// @brief Сохраняет весь снимок.
+    /// @param snapshot Данные для сохранения.
+    /// @throws StorageException Если данные не удаётся записать.
     virtual void save(const DatabaseSnapshot& snapshot) const = 0;
 };
 

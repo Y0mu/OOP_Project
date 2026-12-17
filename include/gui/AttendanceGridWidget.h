@@ -10,60 +10,60 @@
 
 namespace attendance::gui {
 
-/// @brief One grid column = one lesson.
+/// @brief Один столбец сетки = одно занятие.
 struct GridColumn {
-    int lessonId = 0;    ///< Lesson ID.
-    QString shortDate;   ///< Date as "03.11".
-    QString fullDate;    ///< Date as "03.11.2026".
-    QString typeText;    ///< Russian lesson type.
-    QString discipline;  ///< Subject name.
-    QString topic;       ///< Lesson topic.
+    int lessonId = 0;    ///< ID занятия.
+    QString shortDate;   ///< Дата вида "03.11".
+    QString fullDate;    ///< Дата вида "03.11.2026".
+    QString typeText;    ///< Тип занятия на русском.
+    QString discipline;  ///< Название предмета.
+    QString topic;       ///< Тема занятия.
 };
 
-/// @brief One grid row = one student.
+/// @brief Одна строка сетки = один студент.
 struct GridRow {
-    int studentId = 0;  ///< Student ID.
-    QString fullName;   ///< Full name.
-    QString group;      ///< Group number.
+    int studentId = 0;  ///< ID студента.
+    QString fullName;   ///< ФИО.
+    QString group;      ///< Номер группы.
 };
 
-/// @brief Attendance grid: students x lessons.
+/// @brief Сетка посещаемости: студенты × занятия.
 ///
-/// Drawn with QPainter to look like the university system: green header,
-/// striped rows and colored square marks. Left click changes the status,
-/// right click opens a menu.
+/// Рисуется через QPainter в стиле университетской системы: зелёная шапка,
+/// полосатые строки и цветные квадратные отметки. Левый клик меняет статус,
+/// правый открывает меню.
 class AttendanceGridWidget final : public QWidget {
     Q_OBJECT
 
 public:
-    /// @brief Creates an empty grid widget.
+    /// @brief Создаёт пустую виджет-сетку.
     explicit AttendanceGridWidget(QWidget* parent = nullptr);
 
-    /// @brief Sets the columns (lessons) and rows (students).
+    /// @brief Задаёт столбцы (занятия) и строки (студентов).
     void setContent(const QVector<GridColumn>& columns,
                     const QVector<GridRow>& rows);
-    /// @brief Sets all marks at once; a key is (studentId, lessonId).
+    /// @brief Задаёт сразу все отметки; ключ — (studentId, lessonId).
     void setStatuses(const QHash<quint64, AttendanceStatus>& statuses);
 
-    /// @brief Repaints one cell only.
-    /// @param studentId Student ID.
-    /// @param lessonId Lesson ID.
-    /// @param status New status, or a negative value to clear the mark.
+    /// @brief Перерисовывает только одну клетку.
+    /// @param studentId ID студента.
+    /// @param lessonId ID занятия.
+    /// @param status Новый статус или отрицательное число, чтобы снять отметку.
     void setCellStatus(int studentId, int lessonId, int status);
 
-    /// @brief Disables or enables mouse editing of the marks.
+    /// @brief Запрещает или разрешает менять отметки мышью.
     void setReadOnly(bool readOnly);
 
-    /// @return True when there are columns and rows to draw.
+    /// @return true, если есть столбцы и строки для отрисовки.
     bool hasData() const noexcept;
     QSize sizeHint() const override;
     QSize minimumSizeHint() const override;
 
 signals:
-    /// @brief Emitted when the user clicks a cell.
-    /// @param studentId Student ID.
-    /// @param lessonId Lesson ID.
-    /// @param status New status, or -1 to clear the mark.
+    /// @brief Испускается при клике пользователя по клетке.
+    /// @param studentId ID студента.
+    /// @param lessonId ID занятия.
+    /// @param status Новый статус или -1, чтобы снять отметку.
     void statusChangeRequested(int studentId, int lessonId, int status);
 
 protected:

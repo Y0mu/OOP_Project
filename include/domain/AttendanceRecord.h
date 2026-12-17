@@ -6,31 +6,31 @@
 
 namespace attendance {
 
-/// @brief One mark: a student on a lesson.
+/// @brief Одна отметка: студент на занятии.
 ///
-/// The pair (studentId, lessonId) is unique and used as the map key.
+/// Пара (studentId, lessonId) уникальна и используется как ключ map.
 class AttendanceRecord {
 public:
-    /// @brief Creates a mark with checked fields.
-    /// @param studentId Positive student ID.
-    /// @param lessonId Positive lesson ID.
-    /// @param status Attendance status.
-    /// @throws ValidationException When an ID or the status is not valid.
+    /// @brief Создаёт отметку с проверенными полями.
+    /// @param studentId Положительный ID студента.
+    /// @param lessonId Положительный ID занятия.
+    /// @param status Статус посещаемости.
+    /// @throws ValidationException Если ID или статус некорректны.
     AttendanceRecord(int studentId, int lessonId, AttendanceStatus status);
 
-    /// @return Student ID.
+    /// @return ID студента.
     int getStudentId() const noexcept;
-    /// @return Lesson ID.
+    /// @return ID занятия.
     int getLessonId() const noexcept;
-    /// @return Attendance status.
+    /// @return Статус посещаемости.
     AttendanceStatus getStatus() const noexcept;
 
-    /// @brief Changes the status after validation.
-    /// @param status New attendance status.
-    /// @throws ValidationException When the status is unknown.
+    /// @brief Меняет статус после проверки.
+    /// @param status Новый статус посещаемости.
+    /// @throws ValidationException Если статус неизвестен.
     void setStatus(AttendanceStatus status);
-    /// @brief Prints the mark.
-    /// @param out Output stream.
+    /// @brief Печатает отметку.
+    /// @param out Поток вывода.
     void printInfo(std::ostream& out) const;
 
 private:

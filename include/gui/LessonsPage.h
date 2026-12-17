@@ -13,19 +13,19 @@ class DatabaseManager;
 
 namespace attendance::gui {
 
-/// @brief Lessons page: list with group and text filters and CRUD dialogs.
+/// @brief Страница занятий: список с фильтрами группы и текста и CRUD-диалоги.
 class LessonsPage final : public QWidget {
     Q_OBJECT
 
 public:
-    /// @brief Creates the page for the database.
+    /// @brief Создаёт страницу для базы данных.
     explicit LessonsPage(DatabaseManager& database, QWidget* parent = nullptr);
 
-    /// @brief Reloads the lesson list with the current filters.
+    /// @brief Заново загружает список занятий с текущими фильтрами.
     void refresh();
 
 signals:
-    /// @brief Emitted when the lesson list was changed.
+    /// @brief Испускается при изменении списка занятий.
     void dataChanged();
 
 private:

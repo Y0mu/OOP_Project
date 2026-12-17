@@ -6,19 +6,19 @@ namespace attendance {
 
 class DatabaseManager;
 
-/// @brief Report strategy interface (Strategy pattern).
+/// @brief Интерфейс стратегии отчёта (паттерн Strategy).
 ///
-/// Each strategy has its own query and output format.
-/// DatabaseManager only calls generate().
+/// У каждой стратегии свой запрос и свой формат вывода.
+/// DatabaseManager только вызывает generate().
 class IReportStrategy {
 public:
     virtual ~IReportStrategy() = default;
 
-    /// @return Human-readable report name.
+    /// @return Название отчёта для пользователя.
     virtual std::string getName() const = 0;
-    /// @brief Builds the report text.
-    /// @param database Data source.
-    /// @return Report text.
+    /// @brief Строит текст отчёта.
+    /// @param database Источник данных.
+    /// @return Текст отчёта.
     virtual std::string generate(const DatabaseManager& database) const = 0;
 };
 

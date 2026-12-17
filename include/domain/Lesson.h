@@ -7,18 +7,18 @@
 
 namespace attendance {
 
-/// @brief One lesson: date, discipline, topic, type, group and teacher.
+/// @brief Одно занятие: дата, предмет, тема, тип, группа и преподаватель.
 class Lesson {
 public:
-    /// @brief Creates a lesson with checked fields.
-    /// @param id Positive unique ID.
-    /// @param date Lesson date in YYYY-MM-DD format.
-    /// @param discipline Subject name.
-    /// @param topic Lesson topic. May be empty.
-    /// @param type Lecture, seminar or laboratory.
-    /// @param groupNumber Group the lesson is for.
-    /// @param teacherId ID of the teacher.
-    /// @throws ValidationException When a field is not valid.
+    /// @brief Создаёт занятие с проверенными полями.
+    /// @param id Положительный уникальный ID.
+    /// @param date Дата занятия в формате YYYY-MM-DD.
+    /// @param discipline Название предмета.
+    /// @param topic Тема занятия. Может быть пустой.
+    /// @param type Лекция, семинар или лабораторная.
+    /// @param groupNumber Группа, для которой проводится занятие.
+    /// @param teacherId ID преподавателя.
+    /// @throws ValidationException Если какое-либо поле некорректно.
     Lesson(int id,
            std::string date,
            std::string discipline,
@@ -27,55 +27,55 @@ public:
            std::string groupNumber,
            int teacherId);
 
-    /// @return Unique ID.
+    /// @return Уникальный ID.
     int getId() const noexcept;
-    /// @return Date in YYYY-MM-DD format.
+    /// @return Дата в формате YYYY-MM-DD.
     const std::string& getDate() const noexcept;
-    /// @return Subject name.
+    /// @return Название предмета.
     const std::string& getDiscipline() const noexcept;
-    /// @return Lesson topic or an empty string.
+    /// @return Тема занятия или пустая строка.
     const std::string& getTopic() const noexcept;
-    /// @return Lesson type.
+    /// @return Тип занятия.
     LessonType getType() const noexcept;
-    /// @return Group number.
+    /// @return Номер группы.
     const std::string& getGroupNumber() const noexcept;
-    /// @return ID of the teacher.
+    /// @return ID преподавателя.
     int getTeacherId() const noexcept;
 
-    /// @brief Changes the date after validation.
-    /// @param date New date in YYYY-MM-DD format.
-    /// @throws ValidationException When the date is not valid.
+    /// @brief Меняет дату после проверки.
+    /// @param date Новая дата в формате YYYY-MM-DD.
+    /// @throws ValidationException Если дата некорректна.
     void setDate(const std::string& date);
-    /// @brief Changes the subject name after validation.
-    /// @param discipline New subject name.
-    /// @throws ValidationException When the name is not valid.
+    /// @brief Меняет название предмета после проверки.
+    /// @param discipline Новое название предмета.
+    /// @throws ValidationException Если название некорректно.
     void setDiscipline(const std::string& discipline);
-    /// @brief Changes the topic. An empty topic is allowed.
-    /// @param topic New topic.
-    /// @throws ValidationException When the topic is too long.
+    /// @brief Меняет тему. Пустая тема допустима.
+    /// @param topic Новая тема.
+    /// @throws ValidationException Если тема слишком длинная.
     void setTopic(const std::string& topic);
-    /// @brief Changes the lesson type after validation.
-    /// @param type New lesson type.
-    /// @throws ValidationException When the type is unknown.
+    /// @brief Меняет тип занятия после проверки.
+    /// @param type Новый тип занятия.
+    /// @throws ValidationException Если тип неизвестен.
     void setType(LessonType type);
-    /// @brief Changes the group number after validation.
-    /// @param groupNumber New group number.
-    /// @throws ValidationException When the group number is not valid.
+    /// @brief Меняет номер группы после проверки.
+    /// @param groupNumber Новый номер группы.
+    /// @throws ValidationException Если номер группы некорректен.
     void setGroupNumber(const std::string& groupNumber);
-    /// @brief Changes the teacher ID after validation.
-    /// @param teacherId New positive teacher ID.
-    /// @throws ValidationException When the ID is not positive.
+    /// @brief Меняет ID преподавателя после проверки.
+    /// @param teacherId Новый положительный ID преподавателя.
+    /// @throws ValidationException Если ID не положительный.
     void setTeacherId(int teacherId);
 
-    /// @brief Prints all lesson fields.
-    /// @param out Output stream.
+    /// @brief Печатает все поля занятия.
+    /// @param out Поток вывода.
     void printInfo(std::ostream& out) const;
-    /// @return Text form of the lesson.
+    /// @return Текстовая форма занятия.
     std::string info() const;
 
 private:
-    int id_;             ///< Fixed ID.
-    std::string date_;   ///< Date in YYYY-MM-DD format.
+    int id_;             ///< Фиксированный ID.
+    std::string date_;   ///< Дата в формате YYYY-MM-DD.
     std::string discipline_;
     std::string topic_;
     std::string groupNumber_;
@@ -83,7 +83,7 @@ private:
     int teacherId_;
 };
 
-/// @brief Prints a lesson through printInfo().
+/// @brief Печатает занятие через printInfo().
 std::ostream& operator<<(std::ostream& out, const Lesson& lesson);
 
 } // namespace attendance

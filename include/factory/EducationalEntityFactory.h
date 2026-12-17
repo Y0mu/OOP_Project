@@ -4,9 +4,9 @@
 
 namespace attendance {
 
-/// @brief Real factory for students, teachers, subjects and lessons.
+/// @brief Реальная фабрика студентов, преподавателей, предметов и занятий.
 ///
-/// Each create* method hides creation and validation of the fields.
+/// Каждый метод create* скрывает создание объекта и проверку полей.
 class EducationalEntityFactory final : public IEntityFactory {
 public:
     /// @copydoc IEntityFactory::createStudent

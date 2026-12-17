@@ -2,51 +2,51 @@
 
 #include <QString>
 
-/// @brief Colors and styles for the whole UI.
+/// @brief Цвета и стили всего интерфейса.
 ///
-/// Looks like the university system: green accent, light cards and
-/// status colors.
+/// Оформление похоже на университетскую систему: зелёный акцент,
+/// светлые карточки и цвета статусов.
 namespace attendance::gui::theme {
 
-/// @brief Main green accent.
+/// @brief Основной зелёный акцент.
 inline const char* primary() { return "#5CB800"; }
-/// @brief Accent on mouse hover.
+/// @brief Акцент при наведении мыши.
 inline const char* primaryHover() { return "#52A600"; }
-/// @brief Accent on mouse press.
+/// @brief Акцент при нажатии мыши.
 inline const char* primaryPressed() { return "#478F00"; }
-/// @brief Light green background for selected items.
+/// @brief Светло-зелёный фон выделенных элементов.
 inline const char* primarySoft() { return "#EFF8E3"; }
 
-/// @brief Page background.
+/// @brief Фон страницы.
 inline const char* pageBackground() { return "#F3F5F6"; }
-/// @brief Card background.
+/// @brief Фон карточки.
 inline const char* cardBackground() { return "#FFFFFF"; }
-/// @brief Sidebar background.
+/// @brief Фон боковой панели.
 inline const char* sidebarBackground() { return "#FFFFFF"; }
-/// @brief Normal border color.
+/// @brief Обычный цвет рамки.
 inline const char* border() { return "#E2E6E9"; }
-/// @brief Border color on hover.
+/// @brief Цвет рамки при наведении.
 inline const char* borderStrong() { return "#CBD2D8"; }
 
-/// @brief Main text color.
+/// @brief Основной цвет текста.
 inline const char* text() { return "#2C3238"; }
-/// @brief Secondary text color.
+/// @brief Второстепенный цвет текста.
 inline const char* textMuted() { return "#7B848C"; }
-/// @brief Text color on the green accent.
+/// @brief Цвет текста на зелёном акценте.
 inline const char* textOnPrimary() { return "#FFFFFF"; }
 
-/// @brief Color of a present student.
+/// @brief Цвет присутствующего студента.
 inline const char* present() { return "#56B949"; }
-/// @brief Color of an unexcused absence.
+/// @brief Цвет пропуска по неуважительной причине.
 inline const char* absentUnexcused() { return "#E5484D"; }
-/// @brief Color of an excused absence.
+/// @brief Цвет пропуска по уважительной причине.
 inline const char* absentExcused() { return "#F5A623"; }
-/// @brief Color of a cell without a mark.
+/// @brief Цвет клетки без отметки.
 inline const char* notMarked() { return "#E4E7EA"; }
-/// @brief Border of a cell without a mark.
+/// @brief Рамка клетки без отметки.
 inline const char* notMarkedBorder() { return "#C6CCD2"; }
 
-/// @brief Returns the QSS style sheet for the whole application.
+/// @brief Возвращает таблицу стилей QSS для всего приложения.
 inline QString styleSheet() {
     return QStringLiteral(R"qss(
 * {

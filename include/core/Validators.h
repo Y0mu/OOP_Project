@@ -5,70 +5,71 @@
 
 namespace attendance::validators {
 
-/// @brief Checks a required text field and trims it.
+/// @brief Проверяет обязательное текстовое поле и обрезает пробелы.
 ///
-/// Checks the length in symbols and rejects control characters.
-/// @param value Text from the user.
-/// @param fieldName Field name for the error message.
-/// @param minLength Minimum number of symbols.
-/// @param maxLength Maximum number of symbols.
-/// @return Trimmed text.
-/// @throws ValidationException When the text is empty, too short,
-/// too long or contains control characters.
+/// Проверяет длину в символах и запрещает управляющие символы.
+/// @param value Текст от пользователя.
+/// @param fieldName Имя поля для текста ошибки.
+/// @param minLength Минимальное число символов.
+/// @param maxLength Максимальное число символов.
+/// @return Текст без пробелов по краям.
+/// @throws ValidationException Если текст пустой, слишком короткий,
+/// слишком длинный или содержит управляющие символы.
 std::string requireText(const std::string& value,
                         const std::string& fieldName,
                         std::size_t minLength,
                         std::size_t maxLength);
 
-/// @brief Checks a full name.
+/// @brief Проверяет ФИО.
 ///
-/// 3 to 100 symbols: letters, space, hyphen, apostrophe and dot.
-/// @param value Full name from the user.
-/// @return Trimmed full name.
-/// @throws ValidationException When the name is not valid.
+/// От 3 до 100 символов: буквы, пробел, дефис, апостроф и точка.
+/// @param value ФИО от пользователя.
+/// @return ФИО без пробелов по краям.
+/// @throws ValidationException Если ФИО некорректно.
 std::string requireFullName(const std::string& value);
 
-/// @brief Checks a group number.
+/// @brief Проверяет номер группы.
 ///
-/// 2 to 20 symbols: letters, digits, hyphen and slash.
-/// @param value Group number from the user.
-/// @return Trimmed group number.
-/// @throws ValidationException When the group number is not valid.
+/// От 2 до 20 символов: буквы, цифры, дефис и слэш.
+/// @param value Номер группы от пользователя.
+/// @return Номер группы без пробелов по краям.
+/// @throws ValidationException Если номер группы некорректен.
 std::string requireGroupNumber(const std::string& value);
 
-/// @brief Checks a date in YYYY-MM-DD format.
-/// @param value Date from the user.
-/// @return Trimmed date.
-/// @throws ValidationException When the date is not valid.
+/// @brief Проверяет дату в формате YYYY-MM-DD.
+/// @param value Дата от пользователя.
+/// @return Дата без пробелов по краям.
+/// @throws ValidationException Если дата некорректна.
 std::string requireIsoDate(const std::string& value);
 
-/// @brief Checks that the ID is greater than zero.
-/// @param value ID to check.
-/// @param fieldName Field name for the error message.
-/// @return The same ID.
-/// @throws ValidationException When the ID is zero or negative.
+/// @brief Проверяет, что ID больше нуля.
+/// @param value Проверяемый ID.
+/// @param fieldName Имя поля для текста ошибки.
+/// @return Тот же ID.
+/// @throws ValidationException Если ID равен нулю или отрицательный.
 int requirePositiveId(int value, const std::string& fieldName);
 
-/// @brief Checks an optional text field.
+/// @brief Проверяет необязательное текстовое поле.
 ///
-/// An empty string is allowed. A non-empty value gets the same checks
-/// as in requireText().
-/// @param value Text from the user.
-/// @param fieldName Field name for the error message.
-/// @param maxLength Maximum number of symbols.
-/// @return Trimmed text or an empty string.
-/// @throws ValidationException When the text is too long or has control chars.
+/// Пустая строка допустима. Непустое значение проверяется так же,
+/// как в requireText().
+/// @param value Текст от пользователя.
+/// @param fieldName Имя поля для текста ошибки.
+/// @param maxLength Максимальное число символов.
+/// @return Текст без пробелов по краям или пустая строка.
+/// @throws ValidationException Если текст слишком длинный или содержит
+/// управляющие символы.
 std::string optionalText(const std::string& value,
                          const std::string& fieldName,
                          std::size_t maxLength);
 
-/// @brief Checks an optional period.
+/// @brief Проверяет необязательный период.
 ///
-/// Empty dates are allowed. When both dates are set, the start must not
-/// be later than the end.
-/// @param from First day or empty.
-/// @param to Last day or empty.
-/// @throws ValidationException When a date is invalid or the period is reversed.
+/// Пустые даты допустимы. Если заданы обе даты, начало не может быть
+/// позже конца.
+/// @param from Первый день или пустая строка.
+/// @param to Последний день или пустая строка.
+/// @throws ValidationException Если дата некорректна или период перевёрнут.
 void requirePeriod(const std::string& from, const std::string& to);
 
 } // namespace attendance::validators

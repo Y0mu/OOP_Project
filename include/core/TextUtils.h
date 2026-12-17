@@ -5,47 +5,47 @@
 
 namespace attendance::text {
 
-/// @brief Removes spaces at both ends.
-/// @param value Text to clean.
-/// @return Trimmed copy.
+/// @brief Удаляет пробелы с обоих концов строки.
+/// @param value Текст для очистки.
+/// @return Очищенная копия.
 std::string trim(const std::string& value);
 
-/// @brief Checks that the string is empty or contains only spaces.
-/// @param value Text to check.
-/// @return True when there is nothing but whitespace.
+/// @brief Проверяет, что строка пустая или состоит только из пробелов.
+/// @param value Текст для проверки.
+/// @return true, если в строке нет ничего, кроме пробельных символов.
 bool isBlank(const std::string& value);
 
-/// @brief Counts symbols in a UTF-8 string (not bytes).
+/// @brief Считает символы в строке UTF-8 (не байты).
 ///
-/// Needed for Russian names and table alignment.
-/// @param value UTF-8 text.
-/// @return Number of symbols.
+/// Нужно для русских имён и выравнивания таблиц.
+/// @param value Текст в UTF-8.
+/// @return Количество символов.
 std::size_t utf8Length(const std::string& value);
 
-/// @brief Cuts the string to the given number of UTF-8 symbols.
-/// @param value Text to cut.
-/// @param maxChars How many symbols to keep.
-/// @return Cut copy without a broken multi-byte symbol.
+/// @brief Обрезает строку до заданного числа символов UTF-8.
+/// @param value Текст для обрезки.
+/// @param maxChars Сколько символов оставить.
+/// @return Обрезанная копия без разорванного многобайтового символа.
 std::string utf8Truncate(const std::string& value, std::size_t maxChars);
 
-/// @brief Pads text on the right to the given width.
+/// @brief Дополняет текст справа до заданной ширины.
 ///
-/// Too long strings are cut and end with "...".
-/// @param value Text to align.
-/// @param width Width in UTF-8 symbols.
-/// @return Aligned text.
+/// Слишком длинные строки обрезаются и заканчиваются на "...".
+/// @param value Текст для выравнивания.
+/// @param width Ширина в символах UTF-8.
+/// @return Выровненный текст.
 std::string padRight(const std::string& value, std::size_t width);
 
-/// @brief Pads text on the left to the given width.
-/// @param value Text to align.
-/// @param width Width in UTF-8 symbols.
-/// @return Aligned text.
+/// @brief Дополняет текст слева до заданной ширины.
+/// @param value Текст для выравнивания.
+/// @param width Ширина в символах UTF-8.
+/// @return Выровненный текст.
 std::string padLeft(const std::string& value, std::size_t width);
 
-/// @brief Formats a number with a fixed number of digits after the point.
-/// @param value Number to format.
-/// @param precision Digits after the point.
-/// @return Text like "66.67".
+/// @brief Форматирует число с фиксированным числом знаков после точки.
+/// @param value Число для форматирования.
+/// @param precision Число знаков после точки.
+/// @return Текст вида "66.67".
 std::string formatDouble(double value, int precision = 2);
 
 } // namespace attendance::text

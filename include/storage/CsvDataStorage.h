@@ -8,28 +8,28 @@
 
 namespace attendance {
 
-/// @brief CSV storage.
+/// @brief Хранилище в CSV-файлах.
 ///
-/// Keeps students.csv, teachers.csv, subjects.csv, lessons.csv and
-/// attendance.csv in one directory. Fields are separated by ';'.
+/// Хранит students.csv, teachers.csv, subjects.csv, lessons.csv и
+/// attendance.csv в одном каталоге. Поля разделены ';'.
 class CsvDataStorage final : public IDataStorage {
 public:
-    /// @brief Creates storage for a directory.
-    /// @param directory Directory with CSV files. It is created on the first save.
-    /// @throws ValidationException When the directory path is empty.
+    /// @brief Создаёт хранилище для каталога.
+    /// @param directory Каталог с CSV-файлами. Создаётся при первом сохранении.
+    /// @throws ValidationException Если путь к каталогу пустой.
     explicit CsvDataStorage(std::filesystem::path directory);
 
-    /// @brief Checks whether at least one data file exists.
+    /// @brief Проверяет, существует ли хотя бы один файл данных.
     bool exists() const override;
-    /// @brief Reads all CSV files.
-    /// @return Data from the files. An empty snapshot if there are no files.
-    /// @throws StorageException When the set of files is incomplete or a row is broken.
+    /// @brief Читает все CSV-файлы.
+    /// @return Данные из файлов. Пустой снимок, если файлов нет.
+    /// @throws StorageException Если набор файлов неполный или строка повреждена.
     DatabaseSnapshot load() const override;
-    /// @brief Writes all CSV files.
-    /// @throws StorageException When a file cannot be written or replaced.
+    /// @brief Записывает все CSV-файлы.
+    /// @throws StorageException Если файл не удаётся записать или заменить.
     void save(const DatabaseSnapshot& snapshot) const override;
 
-    /// @return Directory with CSV files.
+    /// @return Каталог с CSV-файлами.
     const std::filesystem::path& getDirectory() const noexcept;
 
 private:

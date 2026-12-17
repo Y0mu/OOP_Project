@@ -11,30 +11,30 @@ class DatabaseManager;
 
 namespace attendance::gui {
 
-/// @brief Coalesces many quick changes into one save.
+/// @brief Объединяет много быстрых изменений в одно сохранение.
 ///
-/// The timer restarts on every schedule(), so a burst of clicks writes
-/// the database once instead of on every click.
+/// Таймер перезапускается при каждом schedule(), поэтому серия кликов
+/// записывает базу один раз, а не на каждый клик.
 class SaveScheduler final : public QObject {
     Q_OBJECT
 
 public:
-    /// @brief Creates a scheduler for the database.
-    /// @param database Database to save.
-    /// @param parent Qt parent object.
+    /// @brief Создаёт планировщик для базы данных.
+    /// @param database База данных для сохранения.
+    /// @param parent Родительский объект Qt.
     explicit SaveScheduler(DatabaseManager& database,
                            QObject* parent = nullptr);
 
-    /// @brief Requests a save after a short delay.
+    /// @brief Запрашивает сохранение через небольшую задержку.
     void schedule();
-    /// @brief Saves pending changes right now and stops the timer.
+    /// @brief Сразу сохраняет отложенные изменения и останавливает таймер.
     void flush();
-    /// @return True when there are unsaved changes.
+    /// @return true, если есть несохранённые изменения.
     bool hasPending() const noexcept;
 
 signals:
-    /// @brief Emitted when the database could not be saved.
-    /// @param message Error text.
+    /// @brief Испускается, если базу данных не удалось сохранить.
+    /// @param message Текст ошибки.
     void saveFailed(const QString& message);
 
 private:

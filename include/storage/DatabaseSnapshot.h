@@ -7,56 +7,57 @@
 
 namespace attendance {
 
-/// @brief Simple structs for one data snapshot.
+/// @brief Простые структуры для одного снимка данных.
 ///
-/// Storage does not depend on domain classes: it saves and loads plain data.
+/// Хранилище не зависит от доменных классов: оно сохраняет и загружает
+/// обычные данные.
 
-/// @brief Stored student data.
+/// @brief Сохранённые данные студента.
 struct StudentData {
-    int id = 0;               ///< Student ID.
-    std::string fullName;     ///< Full name.
-    std::string groupNumber;  ///< Group number.
+    int id = 0;               ///< ID студента.
+    std::string fullName;     ///< ФИО.
+    std::string groupNumber;  ///< Номер группы.
 };
 
-/// @brief Stored teacher data.
+/// @brief Сохранённые данные преподавателя.
 struct TeacherData {
-    int id = 0;               ///< Teacher ID.
-    std::string fullName;     ///< Full name.
-    std::string department;   ///< Department name.
-    std::string position;     ///< Position name.
+    int id = 0;               ///< ID преподавателя.
+    std::string fullName;     ///< ФИО.
+    std::string department;   ///< Название кафедры.
+    std::string position;     ///< Должность.
 };
 
-/// @brief Stored subject data.
+/// @brief Сохранённые данные предмета.
 struct SubjectData {
-    int id = 0;       ///< Subject ID.
-    std::string name; ///< Subject name.
+    int id = 0;       ///< ID предмета.
+    std::string name; ///< Название предмета.
 };
 
-/// @brief Stored lesson data.
+/// @brief Сохранённые данные занятия.
 struct LessonData {
-    int id = 0;                                ///< Lesson ID.
-    std::string date;                          ///< Date in YYYY-MM-DD format.
-    std::string discipline;                    ///< Subject name.
-    std::string topic;                         ///< Topic or empty string.
-    LessonType type = LessonType::Lecture;     ///< Lesson type.
-    std::string groupNumber;                   ///< Group number.
-    int teacherId = 0;                         ///< Teacher ID.
+    int id = 0;                                ///< ID занятия.
+    std::string date;                          ///< Дата в формате YYYY-MM-DD.
+    std::string discipline;                    ///< Название предмета.
+    std::string topic;                         ///< Тема или пустая строка.
+    LessonType type = LessonType::Lecture;     ///< Тип занятия.
+    std::string groupNumber;                   ///< Номер группы.
+    int teacherId = 0;                         ///< ID преподавателя.
 };
 
-/// @brief Stored attendance mark.
+/// @brief Сохранённая отметка посещаемости.
 struct AttendanceData {
-    int studentId = 0;                                         ///< Student ID.
-    int lessonId = 0;                                          ///< Lesson ID.
-    AttendanceStatus status = AttendanceStatus::Present;       ///< Status.
+    int studentId = 0;                                         ///< ID студента.
+    int lessonId = 0;                                          ///< ID занятия.
+    AttendanceStatus status = AttendanceStatus::Present;       ///< Статус.
 };
 
-/// @brief All data of the application in one object.
+/// @brief Все данные приложения в одном объекте.
 struct DatabaseSnapshot {
-    std::vector<StudentData> students;       ///< Students.
-    std::vector<TeacherData> teachers;       ///< Teachers.
-    std::vector<SubjectData> subjects;       ///< Subjects.
-    std::vector<LessonData> lessons;         ///< Lessons.
-    std::vector<AttendanceData> attendance;  ///< Attendance marks.
+    std::vector<StudentData> students;       ///< Студенты.
+    std::vector<TeacherData> teachers;       ///< Преподаватели.
+    std::vector<SubjectData> subjects;       ///< Предметы.
+    std::vector<LessonData> lessons;         ///< Занятия.
+    std::vector<AttendanceData> attendance;  ///< Отметки посещаемости.
 };
 
 } // namespace attendance

@@ -13,19 +13,19 @@ class DatabaseManager;
 
 namespace attendance::gui {
 
-/// @brief Students page: list, search, group filter and CRUD dialogs.
+/// @brief Страница студентов: список, поиск, фильтр группы и CRUD-диалоги.
 class StudentsPage final : public QWidget {
     Q_OBJECT
 
 public:
-    /// @brief Creates the page for the database.
+    /// @brief Создаёт страницу для базы данных.
     explicit StudentsPage(DatabaseManager& database, QWidget* parent = nullptr);
 
-    /// @brief Reloads the student list with the current filter.
+    /// @brief Заново загружает список студентов с текущим фильтром.
     void refresh();
 
 signals:
-    /// @brief Emitted when the student list was changed.
+    /// @brief Испускается при изменении списка студентов.
     void dataChanged();
 
 private:

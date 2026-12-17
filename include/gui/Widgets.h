@@ -25,15 +25,15 @@
 
 namespace attendance::gui {
 
-/// @brief Makes a label selectable with the mouse and copyable with Ctrl+C.
+/// @brief Разрешает выделять текст метки мышью и копировать по Ctrl+C.
 inline void makeTextSelectable(QLabel* label) {
     label->setTextInteractionFlags(Qt::TextSelectableByMouse);
 }
 
-/// @brief Adds Ctrl+C support to a table.
+/// @brief Добавляет таблице копирование по Ctrl+C.
 ///
-/// Copies the selected rows as tab-separated text, so the values can be
-/// pasted into Excel or Word.
+/// Копирует выделенные строки как текст с табуляцией, чтобы значения
+/// можно было вставить в Excel или Word.
 inline void enableTableCopy(QTableWidget* table) {
     table->setSelectionMode(QAbstractItemView::ExtendedSelection);
 
@@ -64,9 +64,9 @@ inline void enableTableCopy(QTableWidget* table) {
     });
 }
 
-/// @brief Makes every label of the app selectable, so text can be copied.
+/// @brief Делает все метки приложения выделяемыми, чтобы текст можно было копировать.
 ///
-/// Installed once on the application and works for dialogs too.
+/// Устанавливается один раз на приложение и работает в диалогах.
 class SelectableTextFilter final : public QObject {
 public:
     explicit SelectableTextFilter(QObject* parent = nullptr) : QObject(parent) {}
@@ -95,9 +95,9 @@ private:
     }
 };
 
-/// @brief Widens the drop-down list so the longest item fits.
+/// @brief Расширяет выпадающий список под самый длинный пункт.
 ///
-/// Call it again after the list was refilled with new items.
+/// Вызывай снова после заполнения списка новыми пунктами.
 inline void fitComboViewWidth(QComboBox* combo) {
     if (combo->count() == 0) {
         return;
@@ -113,9 +113,9 @@ inline void fitComboViewWidth(QComboBox* combo) {
     combo->view()->setMinimumWidth(width);
 }
 
-/// @brief Opens the whole list when the field is clicked.
+/// @brief Открывает весь список при клике по полю.
 ///
-/// Typing then narrows the list down by any part of the text.
+/// Ввод текста затем сужает список по любой части строки.
 class ComboListOnClick final : public QObject {
 public:
     ComboListOnClick(QComboBox* combo, int visibleRows)
@@ -173,10 +173,10 @@ private:
     int visibleRows_;
 };
 
-/// @brief Turns a combo into a small searchable drop-down list.
+/// @brief Превращает комбобокс в небольшой выпадающий список с поиском.
 ///
-/// Shows the given number of rows with a scrollbar; typing filters the
-/// list by any part of the text.
+/// Показывает заданное число строк с полосой прокрутки; ввод текста
+/// фильтрует список по любой части строки.
 inline void makeComboSearchable(QComboBox* combo, int visibleRows = 5) {
     combo->setEditable(true);
     combo->setInsertPolicy(QComboBox::NoInsert);
@@ -208,10 +208,10 @@ inline void makeComboSearchable(QComboBox* combo, int visibleRows = 5) {
     }
 }
 
-/// @brief Finds the item that matches the typed text.
+/// @brief Находит пункт, подходящий под введённый текст.
 ///
-/// Exact match first, then a single partial match.
-/// @return Item index or -1 when nothing matches or there are several matches.
+/// Сначала точное совпадение, затем единственное частичное.
+/// @return Индекс пункта или -1, если совпадений нет или их несколько.
 inline int findComboIndex(const QComboBox* combo) {
     const QString typed = combo->currentText().trimmed();
     if (typed.isEmpty()) {
@@ -240,23 +240,23 @@ inline int findComboIndex(const QComboBox* combo) {
     return partial;
 }
 
-/// @brief ID stored in the resolved item.
-/// @return Stored ID or -1 when the item cannot be resolved.
+/// @brief ID, сохранённый в найденном пункте.
+/// @return Сохранённый ID или -1, если пункт не удалось определить.
 inline int comboId(const QComboBox* combo) {
     const int index = findComboIndex(combo);
     return index < 0 ? -1 : combo->itemData(index).toInt();
 }
 
-/// @brief Canonical text of the resolved item.
-/// @return Item text or an empty string when nothing matches.
+/// @brief Канонический текст найденного пункта.
+/// @return Текст пункта или пустая строка, если совпадений нет.
 inline QString comboText(const QComboBox* combo) {
     const int index = findComboIndex(combo);
     return index < 0 ? QString() : combo->itemText(index);
 }
 
-/// @brief Data of the resolved item as text.
+/// @brief Данные найденного пункта в виде текста.
 ///
-/// If the typed text does not match anything, the current item is used.
+/// Если введённый текст ни с чем не совпал, используется текущий пункт.
 inline QString comboDataText(const QComboBox* combo) {
     int index = findComboIndex(combo);
     if (index < 0) {
@@ -265,15 +265,15 @@ inline QString comboDataText(const QComboBox* combo) {
     return index < 0 ? QString() : combo->itemData(index).toString();
 }
 
-/// @brief Leaves the combo empty, so clicking it shows the whole list.
+/// @brief Оставляет список пустым, чтобы клик показывал весь список.
 inline void clearComboSelection(QComboBox* combo) {
     combo->setCurrentIndex(-1);
     combo->setEditText(QString());
 }
 
-/// @brief Picks the item that matches the typed text.
+/// @brief Выбирает пункт, подходящий под введённый текст.
 ///
-/// If nothing matches, the text is set back to the current item.
+/// Если совпадений нет, текст возвращается к текущему пункту.
 inline void commitComboText(QComboBox* combo) {
     const int index = findComboIndex(combo);
     if (index >= 0) {
@@ -289,10 +289,10 @@ inline void commitComboText(QComboBox* combo) {
     }
 }
 
-/// @brief Page header: title, subtitle and space for action buttons.
+/// @brief Заголовок страницы: название, подзаголовок и место для кнопок.
 class PageHeader : public QWidget {
 public:
-    /// @brief Creates a header with a title and an optional subtitle.
+    /// @brief Создаёт заголовок с названием и необязательным подзаголовком.
     explicit PageHeader(const QString& title,
                         const QString& subtitle = QString(),
                         QWidget* parent = nullptr)
@@ -331,10 +331,10 @@ public:
         layout->addLayout(titleRow);
     }
 
-    /// @return Layout where action buttons can be added.
+    /// @return Раскладка, куда можно добавить кнопки действий.
     QHBoxLayout* actions() const { return actions_; }
 
-    /// @brief Changes the subtitle. An empty text hides it.
+    /// @brief Меняет подзаголовок. Пустой текст скрывает его.
     void setSubtitle(const QString& text) {
         subtitle_->setText(text);
         subtitle_->setVisible(!text.isEmpty());
@@ -345,10 +345,10 @@ private:
     QHBoxLayout* actions_ = nullptr;
 };
 
-/// @brief Card with a big number and a small caption (report stat).
+/// @brief Карточка с большим числом и маленькой подписью (показатель отчёта).
 class StatCard : public QFrame {
 public:
-    /// @brief Creates a card with the given caption.
+    /// @brief Создаёт карточку с заданной подписью.
     explicit StatCard(const QString& caption, QWidget* parent = nullptr)
         : QFrame(parent) {
         setObjectName("Card");
@@ -367,21 +367,21 @@ public:
         layout->addWidget(captionLabel);
     }
 
-    /// @brief Sets the big value of the card.
+    /// @brief Задаёт большое значение карточки.
     void setValue(const QString& value) { value_->setText(value); }
 
 private:
     QLabel* value_ = nullptr;
 };
 
-/// @brief Creates a styled card frame.
+/// @brief Создаёт оформленную рамку-карточку.
 inline QFrame* createCard(QWidget* parent = nullptr) {
     auto* card = new QFrame(parent);
     card->setObjectName("Card");
     return card;
 }
 
-/// @brief Creates a green primary button.
+/// @brief Создаёт зелёную основную кнопку.
 inline QPushButton* primaryButton(const QString& text, QWidget* parent = nullptr) {
     auto* button = new QPushButton(text, parent);
     button->setObjectName("Primary");
@@ -389,7 +389,7 @@ inline QPushButton* primaryButton(const QString& text, QWidget* parent = nullptr
     return button;
 }
 
-/// @brief Creates a white button with a green frame.
+/// @brief Создаёт белую кнопку с зелёной рамкой.
 inline QPushButton* ghostButton(const QString& text, QWidget* parent = nullptr) {
     auto* button = new QPushButton(text, parent);
     button->setObjectName("Ghost");
@@ -397,7 +397,7 @@ inline QPushButton* ghostButton(const QString& text, QWidget* parent = nullptr) 
     return button;
 }
 
-/// @brief Creates a bold section title label.
+/// @brief Создаёт жирный заголовок раздела.
 inline QLabel* sectionTitle(const QString& text, QWidget* parent = nullptr) {
     auto* label = new QLabel(text, parent);
     label->setObjectName("SectionTitle");
@@ -405,7 +405,7 @@ inline QLabel* sectionTitle(const QString& text, QWidget* parent = nullptr) {
     return label;
 }
 
-/// @brief Creates a muted caption label.
+/// @brief Создаёт приглушённую подпись.
 inline QLabel* mutedLabel(const QString& text, QWidget* parent = nullptr) {
     auto* label = new QLabel(text, parent);
     label->setObjectName("Muted");
@@ -413,7 +413,7 @@ inline QLabel* mutedLabel(const QString& text, QWidget* parent = nullptr) {
     return label;
 }
 
-/// @brief Creates a small caption above an input field.
+/// @brief Создаёт маленькую подпись над полем ввода.
 inline QWidget* formField(const QString& caption,
                           QWidget* input,
                           QWidget* parent = nullptr) {
@@ -426,7 +426,7 @@ inline QWidget* formField(const QString& caption,
     return container;
 }
 
-/// @brief Creates a legend item with a colored square and a caption.
+/// @brief Создаёт элемент легенды с цветным квадратом и подписью.
 inline QWidget* legendItem(const QColor& color,
                            const QString& text,
                            QWidget* parent = nullptr) {

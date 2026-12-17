@@ -9,65 +9,65 @@ class QWidget;
 
 namespace attendance::gui {
 
-/// @brief Line thickness of a cell border.
+/// @brief Толщина рамки клетки.
 enum XlsxBorder {
-    XlsxNoBorder = 0,  ///< No border.
-    XlsxThin = 1,      ///< Thin inner line.
-    XlsxMedium = 2     ///< Medium outer frame.
+    XlsxNoBorder = 0,  ///< Без рамки.
+    XlsxThin = 1,      ///< Тонкая внутренняя линия.
+    XlsxMedium = 2     ///< Средняя внешняя рамка.
 };
 
-/// @brief Text placement inside a cell.
+/// @brief Выравнивание текста внутри клетки.
 enum XlsxAlign {
-    XlsxAlignAuto = 0,   ///< Default placement.
-    XlsxAlignLeft = 1,   ///< Align to the left edge.
-    XlsxAlignCenter = 2  ///< Align to the center.
+    XlsxAlignAuto = 0,   ///< По умолчанию.
+    XlsxAlignLeft = 1,   ///< По левому краю.
+    XlsxAlignCenter = 2  ///< По центру.
 };
 
-/// @brief One cell of a report sheet.
+/// @brief Одна клетка листа отчёта.
 struct XlsxCell {
-    QString text;                      ///< Cell text.
-    bool bold = false;                 ///< Use bold font.
-    bool wrap = false;                 ///< Wrap text inside the cell.
-    int rotation = 0;                  ///< Degrees, 0 = usual text.
-    XlsxAlign align = XlsxAlignAuto;   ///< Text placement.
-    bool numeric = false;              ///< Store as a number, not as text.
-    int left = XlsxNoBorder;           ///< Left border.
-    int right = XlsxNoBorder;          ///< Right border.
-    int top = XlsxNoBorder;            ///< Top border.
-    int bottom = XlsxNoBorder;         ///< Bottom border.
+    QString text;                      ///< Текст клетки.
+    bool bold = false;                 ///< Жирный шрифт.
+    bool wrap = false;                 ///< Перенос текста в клетке.
+    int rotation = 0;                  ///< Градусы, 0 = обычный текст.
+    XlsxAlign align = XlsxAlignAuto;   ///< Выравнивание текста.
+    bool numeric = false;              ///< Хранить как число, а не как текст.
+    int left = XlsxNoBorder;           ///< Левая рамка.
+    int right = XlsxNoBorder;          ///< Правая рамка.
+    int top = XlsxNoBorder;            ///< Верхняя рамка.
+    int bottom = XlsxNoBorder;         ///< Нижняя рамка.
 };
 
-/// @brief Sheet built by hand.
+/// @brief Лист, собранный вручную.
 ///
-/// Cells can have borders, bold text, rotation and merges, so the file
-/// can look like an official form.
+/// Клетки могут иметь рамки, жирный текст, поворот и объединение,
+/// поэтому файл может выглядеть как официальный бланк.
 class XlsxSheet {
 public:
-    /// @brief Sets the column width in Excel units.
+    /// @brief Задаёт ширину столбца в единицах Excel.
     void setColumnWidth(int column, double width);
-    /// @brief Sets the row height in points.
+    /// @brief Задаёт высоту строки в пунктах.
     void setRowHeight(int row, double height);
-    /// @brief Puts a cell at the given zero-based position.
+    /// @brief Ставит клетку в позицию с индексами с нуля.
     void setCell(int row, int column, const XlsxCell& cell);
 
-    /// @brief Sets a plain text cell without borders.
+    /// @brief Ставит обычную текстовую клетку без рамок.
     void setText(int row, int column, const QString& text);
 
-    /// @brief Merges a rectangular area of cells.
+    /// @brief Объединяет прямоугольную область клеток.
     void merge(int topRow, int leftColumn, int bottomRow, int rightColumn);
 
-    /// @return Largest row index in the sheet.
+    /// @return Наибольший индекс строки на листе.
     int maxRow() const;
-    /// @return Largest column index in the sheet.
+    /// @return Наибольший индекс столбца на листе.
     int maxColumn() const;
 
-    /// @return Column widths by index.
+    /// @return Ширины столбцов по индексу.
     const QMap<int, double>& columnWidths() const { return columnWidths_; }
-    /// @return Row heights by index.
+    /// @return Высоты строк по индексу.
     const QMap<int, double>& rowHeights() const { return rowHeights_; }
-    /// @return Cells by row and column.
+    /// @return Клетки по строке и столбцу.
     const QMap<int, QMap<int, XlsxCell>>& rows() const { return rows_; }
-    /// @return Merged ranges like "A1:F1".
+    /// @return Объединённые диапазоны вида "A1:F1".
     const QVector<QString>& merges() const { return merges_; }
 
 private:
@@ -77,32 +77,32 @@ private:
     QVector<QString> merges_;
 };
 
-/// @brief Saves a Qt table as an Excel report (.xlsx).
+/// @brief Сохраняет таблицу Qt как отчёт Excel (.xlsx).
 ///
-/// Column widths are taken from the table, so the file looks like the screen.
-/// @param table Table to save.
-/// @param path Destination file.
-/// @return True when the file was written.
+/// Ширины столбцов берутся из таблицы, поэтому файл похож на экран.
+/// @param table Таблица для сохранения.
+/// @param path Файл назначения.
+/// @return true, если файл записан.
 bool saveTableToXlsx(const QTableWidget* table, const QString& path);
 
-/// @brief Asks for a file name and saves the table as .xlsx.
-/// @param parent Dialog parent.
-/// @param table Table to save.
-/// @param fileName Suggested file name.
+/// @brief Спрашивает имя файла и сохраняет таблицу в .xlsx.
+/// @param parent Родительское окно диалога.
+/// @param table Таблица для сохранения.
+/// @param fileName Предлагаемое имя файла.
 void exportTableToXlsx(QWidget* parent,
                        QTableWidget* table,
                        const QString& fileName);
 
-/// @brief Saves a hand built sheet to the given path.
-/// @param sheet Sheet to save.
-/// @param path Destination file.
-/// @return True when the file was written.
+/// @brief Сохраняет собранный вручную лист по указанному пути.
+/// @param sheet Лист для сохранения.
+/// @param path Файл назначения.
+/// @return true, если файл записан.
 bool saveSheetToXlsx(const XlsxSheet& sheet, const QString& path);
 
-/// @brief Asks for a file name and saves the hand built sheet.
-/// @param parent Dialog parent.
-/// @param sheet Sheet to save.
-/// @param fileName Suggested file name.
+/// @brief Спрашивает имя файла и сохраняет собранный вручную лист.
+/// @param parent Родительское окно диалога.
+/// @param sheet Лист для сохранения.
+/// @param fileName Предлагаемое имя файла.
 void exportSheetToXlsx(QWidget* parent,
                        const XlsxSheet& sheet,
                        const QString& fileName);

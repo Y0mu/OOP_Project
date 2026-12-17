@@ -7,33 +7,33 @@
 
 namespace attendance {
 
-/// @brief SQLite storage based on Qt SQL.
+/// @brief Хранилище SQLite на основе Qt SQL.
 ///
-/// Implements the same IDataStorage interface as CsvDataStorage, so
-/// DatabaseManager does not know where the data is stored. All database
-/// work is here: schema, prepared queries, transactions and error checks.
+/// Реализует тот же интерфейс IDataStorage, что и CsvDataStorage, поэтому
+/// DatabaseManager не знает, где хранятся данные. Вся работа с БД здесь:
+/// схема, подготовленные запросы, транзакции и проверка ошибок.
 class SqliteDataStorage final : public IDataStorage {
 public:
-    /// @brief Creates storage for a database file.
-    /// @param databasePath Path to the .db file.
-    /// @throws ValidationException When the path is empty.
+    /// @brief Создаёт хранилище для файла базы данных.
+    /// @param databasePath Путь к файлу .db.
+    /// @throws ValidationException Если путь пустой.
     explicit SqliteDataStorage(std::string databasePath);
     ~SqliteDataStorage() override;
 
     SqliteDataStorage(const SqliteDataStorage&) = delete;
     SqliteDataStorage& operator=(const SqliteDataStorage&) = delete;
 
-    /// @brief Checks whether the database file exists.
+    /// @brief Проверяет, существует ли файл базы данных.
     bool exists() const override;
-    /// @brief Opens the database and reads all tables.
-    /// @return Data from the database. An empty snapshot for a new file.
-    /// @throws StorageException When the file cannot be opened or a row is invalid.
+    /// @brief Открывает базу данных и читает все таблицы.
+    /// @return Данные из базы. Пустой снимок для нового файла.
+    /// @throws StorageException Если файл не открывается или строка некорректна.
     DatabaseSnapshot load() const override;
-    /// @brief Replaces all tables with the snapshot inside one transaction.
-    /// @throws StorageException When a query fails; the transaction is rolled back.
+    /// @brief Заменяет все таблицы снимком в одной транзакции.
+    /// @throws StorageException Если запрос не выполнен; транзакция откатывается.
     void save(const DatabaseSnapshot& snapshot) const override;
 
-    /// @return Path to the database file.
+    /// @return Путь к файлу базы данных.
     const std::string& getPath() const noexcept;
 
 private:

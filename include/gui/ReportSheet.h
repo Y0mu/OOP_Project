@@ -7,14 +7,14 @@
 
 namespace attendance::gui {
 
-/// @brief Builds an Excel sheet for a group or subject report.
+/// @brief Строит лист Excel для отчёта по группе или предмету.
 ///
-/// The sheet has a merged title above the table and a frame around it:
-/// thin lines inside, medium lines around the table. The first row of the
-/// table becomes the header, the other rows become data rows.
-/// @param title Report title shown above the table.
-/// @param table Filled Qt table with columns and rows.
-/// @return Prepared sheet for saving to .xlsx.
+/// На листе есть объединённый заголовок над таблицей и рамка вокруг неё:
+/// тонкие линии внутри, средние — по краям. Первая строка таблицы
+/// становится шапкой, остальные — строками данных.
+/// @param title Заголовок отчёта над таблицей.
+/// @param table Заполненная таблица Qt со столбцами и строками.
+/// @return Готовый лист для сохранения в .xlsx.
 XlsxSheet buildReportSheet(const QString& title, const QTableWidget& table);
 
 } // namespace attendance::gui

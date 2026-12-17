@@ -8,22 +8,22 @@
 
 namespace attendance::gui {
 
-/// @brief Data of one line of the statement.
+/// @brief Данные одной строки ведомости.
 struct StatementLine {
-    QString fullName;      ///< Student full name.
-    QVector<int> misses;   ///< Unexcused misses for every subject, in order.
+    QString fullName;      ///< ФИО студента.
+    QVector<int> misses;   ///< Неуважительные пропуски по предметам по порядку.
 };
 
-/// @brief Builds the statement sheet like the printed form of the university.
+/// @brief Строит лист ведомости по образцу печатного бланка университета.
 ///
-/// The sheet has a title, a group block, rotated subject names and
-/// "кол-во пропусков" / "Оценка" columns for every subject.
-/// @param group Group number.
-/// @param fromText First day as dd.MM.yyyy.
-/// @param toText Last day as dd.MM.yyyy.
-/// @param subjects Subjects in the order of columns.
-/// @param lines One line per student.
-/// @return Prepared sheet for saving to .xlsx.
+/// На листе есть заголовок, блок группы, повёрнутые названия предметов
+/// и столбцы «кол-во пропусков» / «Оценка» для каждого предмета.
+/// @param group Номер группы.
+/// @param fromText Первый день в формате dd.MM.yyyy.
+/// @param toText Последний день в формате dd.MM.yyyy.
+/// @param subjects Предметы в порядке столбцов.
+/// @param lines По одной строке на студента.
+/// @return Готовый лист для сохранения в .xlsx.
 XlsxSheet buildStatementSheet(const QString& group,
                               const QString& fromText,
                               const QString& toText,

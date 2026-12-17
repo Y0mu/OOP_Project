@@ -4,24 +4,24 @@
 
 namespace attendance::dates {
 
-/// @brief Checks a date in YYYY-MM-DD format.
+/// @brief Проверяет дату в формате YYYY-MM-DD.
 ///
-/// Leap years and the number of days in a month are taken into account.
-/// @param value Date text.
-/// @return True if the date is real and inside 1900..2200.
+/// Учитываются високосные годы и число дней в месяце.
+/// @param value Текст даты.
+/// @return true, если дата существует и входит в диапазон 1900..2200.
 bool isValidIsoDate(const std::string& value);
 
-/// @brief Returns today's date as YYYY-MM-DD.
+/// @brief Возвращает сегодняшнюю дату в формате YYYY-MM-DD.
 std::string todayIso();
 
-/// @brief Checks that the date is inside the period.
+/// @brief Проверяет, входит ли дата в период.
 ///
-/// An empty @p from or @p to means that side has no limit.
-/// Dates are compared as ISO strings.
-/// @param date Date to check.
-/// @param from First allowed day or empty.
-/// @param to Last allowed day or empty.
-/// @return True when the date is inside the period.
+/// Пустые @p from или @p to означают, что с этой стороны ограничения нет.
+/// Даты сравниваются как строки ISO.
+/// @param date Проверяемая дата.
+/// @param from Первый допустимый день или пустая строка.
+/// @param to Последний допустимый день или пустая строка.
+/// @return true, если дата входит в период.
 bool isInPeriod(const std::string& date,
                 const std::string& from,
                 const std::string& to);

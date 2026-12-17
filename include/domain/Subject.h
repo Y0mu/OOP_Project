@@ -5,30 +5,30 @@
 
 namespace attendance {
 
-/// @brief One subject from the schedule.
+/// @brief Один предмет из расписания.
 class Subject {
 public:
-    /// @brief Creates a subject with checked fields.
-    /// @param id Positive unique ID.
-    /// @param name Subject name.
-    /// @throws ValidationException When the ID or the name is not valid.
+    /// @brief Создаёт предмет с проверенными полями.
+    /// @param id Положительный уникальный ID.
+    /// @param name Название предмета.
+    /// @throws ValidationException Если ID или название некорректны.
     Subject(int id, std::string name);
 
-    /// @return Unique ID.
+    /// @return Уникальный ID.
     int getId() const noexcept;
-    /// @return Subject name.
+    /// @return Название предмета.
     const std::string& getName() const noexcept;
-    /// @brief Changes the subject name after validation.
-    /// @param name New subject name.
-    /// @throws ValidationException When the name is not valid.
+    /// @brief Меняет название предмета после проверки.
+    /// @param name Новое название предмета.
+    /// @throws ValidationException Если название некорректно.
     void setName(const std::string& name);
 
-    /// @brief Prints the subject ID and name.
-    /// @param out Output stream.
+    /// @brief Печатает ID и название предмета.
+    /// @param out Поток вывода.
     void printInfo(std::ostream& out) const;
 
 private:
-    int id_;  ///< Fixed ID.
+    int id_;  ///< Фиксированный ID.
     std::string name_;
 };
 

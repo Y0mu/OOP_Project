@@ -10,54 +10,54 @@ class DatabaseManager;
 class Student;
 class Lesson;
 
-/// @brief Attendance totals for one student or group.
+/// @brief Итоги посещаемости для одного студента или группы.
 struct AttendanceStats {
-    int totalLessons = 0;  ///< Lessons in the period.
-    int present = 0;       ///< Present lessons.
-    int excused = 0;       ///< Absences for a good reason.
-    int unexcused = 0;     ///< Absences without a good reason or unmarked.
+    int totalLessons = 0;  ///< Занятий за период.
+    int present = 0;       ///< Посещено занятий.
+    int excused = 0;       ///< Пропусков по уважительной причине.
+    int unexcused = 0;     ///< Пропусков по неуважительной причине или без отметки.
 
-    /// @brief Percent = present / total lessons.
-    /// @return Value from 0 to 100; zero when there are no lessons.
+    /// @brief Процент = присутствия / всего занятий.
+    /// @return Значение от 0 до 100; ноль, если занятий нет.
     double attendancePercent() const noexcept;
 };
 
-/// @brief Finds the students of a group.
-/// @param database Data source.
-/// @param groupNumber Group number.
-/// @return Students sorted by full name.
+/// @brief Находит студентов группы.
+/// @param database Источник данных.
+/// @param groupNumber Номер группы.
+/// @return Студенты, отсортированные по ФИО.
 std::vector<std::shared_ptr<Student>> studentsOfGroup(
     const DatabaseManager& database,
     const std::string& groupNumber);
 
-/// @brief Finds the lessons of a group inside a period.
-/// @param database Data source.
-/// @param groupNumber Group number.
-/// @param fromDate First day or empty for no limit.
-/// @param toDate Last day or empty for no limit.
-/// @return Lessons sorted by date and then by ID.
+/// @brief Находит занятия группы за период.
+/// @param database Источник данных.
+/// @param groupNumber Номер группы.
+/// @param fromDate Первый день или пустая строка без ограничения.
+/// @param toDate Последний день или пустая строка без ограничения.
+/// @return Занятия, отсортированные по дате, затем по ID.
 std::vector<std::shared_ptr<Lesson>> lessonsOfGroup(
     const DatabaseManager& database,
     const std::string& groupNumber,
     const std::string& fromDate,
     const std::string& toDate);
 
-/// @brief Counts attendance of one student on the given lessons.
+/// @brief Считает посещаемость одного студента на заданных занятиях.
 ///
-/// A lesson without a mark counts as an unexcused absence.
-/// @param database Data source.
-/// @param student Student to check.
-/// @param lessons Lessons to check.
-/// @return Totals for the student.
+/// Занятие без отметки считается пропуском по неуважительной причине.
+/// @param database Источник данных.
+/// @param student Проверяемый студент.
+/// @param lessons Проверяемые занятия.
+/// @return Итоги студента.
 AttendanceStats collectStatistics(
     const DatabaseManager& database,
     const Student& student,
     const std::vector<std::shared_ptr<Lesson>>& lessons);
 
-/// @brief Formats a period for the console reports.
-/// @param fromDate First day or empty.
-/// @param toDate Last day or empty.
-/// @return "весь период", "с X по Y", "с X" or "по Y".
+/// @brief Форматирует период для текстовых отчётов.
+/// @param fromDate Первый день или пустая строка.
+/// @param toDate Последний день или пустая строка.
+/// @return "весь период", "с X по Y", "с X" или "по Y".
 std::string formatPeriod(const std::string& fromDate,
                          const std::string& toDate);
 

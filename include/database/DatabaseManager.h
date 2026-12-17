@@ -19,14 +19,14 @@ class Subject;
 class IEntityFactory;
 class IReportStrategy;
 
-/// @brief Main data manager (Singleton pattern).
+/// @brief Главный менеджер данных (паттерн Singleton).
 ///
-/// Keeps students, teachers, subjects, lessons and marks in memory,
-/// checks links between them and passes saving to IDataStorage.
-/// Objects are created through IEntityFactory.
+/// Хранит студентов, преподавателей, предметы, занятия и отметки в памяти,
+/// проверяет связи между ними и передаёт сохранение в IDataStorage.
+/// Объекты создаются через IEntityFactory.
 class DatabaseManager {
 public:
-    /// @return The only instance of the manager.
+    /// @return Единственный экземпляр менеджера.
     static DatabaseManager& getInstance();
 
     DatabaseManager(const DatabaseManager&) = delete;
@@ -34,123 +34,123 @@ public:
     DatabaseManager(DatabaseManager&&) = delete;
     DatabaseManager& operator=(DatabaseManager&&) = delete;
 
-    /// @brief Replaces the factory that creates domain objects.
-    /// @param factory New factory.
-    /// @throws ValidationException When the factory is null.
+    /// @brief Заменяет фабрику, создающую объекты предметной области.
+    /// @param factory Новая фабрика.
+    /// @throws ValidationException Если фабрика равна nullptr.
     void setFactory(std::shared_ptr<IEntityFactory> factory);
-    /// @brief Sets the storage for load() and save().
-    /// @param storage New storage.
-    /// @throws ValidationException When the storage is null.
+    /// @brief Задаёт хранилище для load() и save().
+    /// @param storage Новое хранилище.
+    /// @throws ValidationException Если хранилище равно nullptr.
     void setStorage(std::unique_ptr<IDataStorage> storage);
-    /// @return True when a storage is set.
+    /// @return true, если хранилище задано.
     bool hasStorage() const noexcept;
-    /// @return Current storage.
-    /// @throws StorageException When no storage is set.
+    /// @return Текущее хранилище.
+    /// @throws StorageException Если хранилище не задано.
     const IDataStorage& getStorage() const;
 
-    /// @brief Adds a student with the next free ID.
-    /// @param fullName Full name.
-    /// @param groupNumber Group number.
-    /// @return Created student.
-    /// @throws ValidationException When a field is not valid.
-    /// @throws DuplicateException When the ID is already taken.
+    /// @brief Добавляет студента со следующим свободным ID.
+    /// @param fullName ФИО.
+    /// @param groupNumber Номер группы.
+    /// @return Созданный студент.
+    /// @throws ValidationException Если какое-либо поле некорректно.
+    /// @throws DuplicateException Если ID уже занят.
     std::shared_ptr<Student> addStudent(const std::string& fullName,
                                         const std::string& groupNumber);
-    /// @brief Changes a student's name and group.
+    /// @brief Меняет ФИО и группу студента.
     ///
-    /// The group cannot be changed while the student has marks on lessons
-    /// of the old group.
-    /// @throws NotFoundException When the student does not exist.
-    /// @throws ValidationException When the data is invalid or the group is locked.
+    /// Группу нельзя изменить, пока у студента есть отметки на занятиях
+    /// старой группы.
+    /// @throws NotFoundException Если студент не найден.
+    /// @throws ValidationException Если данные некорректны или группа занята.
     void updateStudent(int id,
                        const std::string& fullName,
                        const std::string& groupNumber);
-    /// @brief Removes a student together with all marks.
-    /// @throws NotFoundException When the student does not exist.
+    /// @brief Удаляет студента вместе со всеми отметками.
+    /// @throws NotFoundException Если студент не найден.
     void removeStudent(int id);
-    /// @brief Finds a student by ID.
-    /// @throws NotFoundException When the student does not exist.
+    /// @brief Ищет студента по ID.
+    /// @throws NotFoundException Если студент не найден.
     std::shared_ptr<Student> findStudent(int id) const;
-    /// @return True when the student exists.
+    /// @return true, если студент существует.
     bool hasStudent(int id) const noexcept;
-    /// @return All students ordered by ID.
+    /// @return Все студенты по порядку ID.
     const std::map<int, std::shared_ptr<Student>>& getStudents() const noexcept;
 
-    /// @brief Adds a teacher with the next free ID.
-    /// @param fullName Full name.
-    /// @param department Department name.
-    /// @param position Position name.
-    /// @return Created teacher.
-    /// @throws ValidationException When a field is not valid.
-    /// @throws DuplicateException When the ID is already taken.
+    /// @brief Добавляет преподавателя со следующим свободным ID.
+    /// @param fullName ФИО.
+    /// @param department Название кафедры.
+    /// @param position Должность.
+    /// @return Созданный преподаватель.
+    /// @throws ValidationException Если какое-либо поле некорректно.
+    /// @throws DuplicateException Если ID уже занят.
     std::shared_ptr<Teacher> addTeacher(const std::string& fullName,
                                         const std::string& department,
                                         const std::string& position);
-    /// @brief Changes a teacher's fields.
-    /// @throws NotFoundException When the teacher does not exist.
-    /// @throws ValidationException When the data is invalid.
+    /// @brief Меняет поля преподавателя.
+    /// @throws NotFoundException Если преподаватель не найден.
+    /// @throws ValidationException Если данные некорректны.
     void updateTeacher(int id,
                        const std::string& fullName,
                        const std::string& department,
                        const std::string& position);
-    /// @brief Removes a teacher who has no lessons.
-    /// @throws NotFoundException When the teacher does not exist.
-    /// @throws ValidationException When the teacher has lessons.
+    /// @brief Удаляет преподавателя, у которого нет занятий.
+    /// @throws NotFoundException Если преподаватель не найден.
+    /// @throws ValidationException Если у преподавателя есть занятия.
     void removeTeacher(int id);
-    /// @brief Finds a teacher by ID.
-    /// @throws NotFoundException When the teacher does not exist.
+    /// @brief Ищет преподавателя по ID.
+    /// @throws NotFoundException Если преподаватель не найден.
     std::shared_ptr<Teacher> findTeacher(int id) const;
-    /// @return True when the teacher exists.
+    /// @return true, если преподаватель существует.
     bool hasTeacher(int id) const noexcept;
-    /// @return All teachers ordered by ID.
+    /// @return Все преподаватели по порядку ID.
     const std::map<int, std::shared_ptr<Teacher>>& getTeachers() const noexcept;
 
-    /// @brief Adds a subject with the next free ID.
-    /// @param name Subject name.
-    /// @return Created subject.
-    /// @throws ValidationException When the name is not valid.
-    /// @throws DuplicateException When a subject with this name already exists.
+    /// @brief Добавляет предмет со следующим свободным ID.
+    /// @param name Название предмета.
+    /// @return Созданный предмет.
+    /// @throws ValidationException Если название некорректно.
+    /// @throws DuplicateException Если предмет с таким названием уже есть.
     std::shared_ptr<Subject> addSubject(const std::string& name);
-    /// @brief Renames a subject in the list and in all lessons.
-    /// @throws NotFoundException When the subject does not exist.
-    /// @throws ValidationException When the new name is not valid.
-    /// @throws DuplicateException When another subject has this name.
+    /// @brief Переименовывает предмет в списке и во всех занятиях.
+    /// @throws NotFoundException Если предмет не найден.
+    /// @throws ValidationException Если новое название некорректно.
+    /// @throws DuplicateException Если у другого предмета уже есть такое название.
     void updateSubject(int id, const std::string& name);
-    /// @brief Removes a subject that is not used in lessons.
-    /// @throws NotFoundException When the subject does not exist.
-    /// @throws ValidationException When the subject is used in a lesson.
+    /// @brief Удаляет предмет, который не используется в занятиях.
+    /// @throws NotFoundException Если предмет не найден.
+    /// @throws ValidationException Если предмет используется в занятии.
     void removeSubject(int id);
-    /// @brief Finds a subject by ID.
-    /// @throws NotFoundException When the subject does not exist.
+    /// @brief Ищет предмет по ID.
+    /// @throws NotFoundException Если предмет не найден.
     std::shared_ptr<Subject> findSubject(int id) const;
-    /// @return True when the subject exists.
+    /// @return true, если предмет существует.
     bool hasSubject(int id) const noexcept;
-    /// @return All subjects ordered by ID.
+    /// @return Все предметы по порядку ID.
     const std::map<int, std::shared_ptr<Subject>>& getSubjects() const noexcept;
 
-    /// @brief Adds a lesson with the next free ID.
-    /// @param date Date in YYYY-MM-DD format.
-    /// @param discipline Subject name.
-    /// @param topic Topic or empty string.
-    /// @param type Lesson type.
-    /// @param groupNumber Group number.
-    /// @param teacherId Existing teacher ID.
-    /// @return Created lesson.
-    /// @throws NotFoundException When the teacher does not exist.
-    /// @throws ValidationException When a field is not valid.
-    /// @throws DuplicateException When the ID is already taken.
+    /// @brief Добавляет занятие со следующим свободным ID.
+    /// @param date Дата в формате YYYY-MM-DD.
+    /// @param discipline Название предмета.
+    /// @param topic Тема или пустая строка.
+    /// @param type Тип занятия.
+    /// @param groupNumber Номер группы.
+    /// @param teacherId ID существующего преподавателя.
+    /// @return Созданное занятие.
+    /// @throws NotFoundException Если преподаватель не найден.
+    /// @throws ValidationException Если какое-либо поле некорректно.
+    /// @throws DuplicateException Если ID уже занят.
     std::shared_ptr<Lesson> addLesson(const std::string& date,
                                       const std::string& discipline,
                                       const std::string& topic,
                                       LessonType type,
                                       const std::string& groupNumber,
                                       int teacherId);
-    /// @brief Changes a lesson.
+    /// @brief Меняет занятие.
     ///
-    /// The group cannot be changed while the lesson has marks of students
-    /// from the old group.
-    /// @throws NotFoundException When the lesson or the teacher does not exist.
-    /// @throws ValidationException When the data is invalid or the group is locked.
+    /// Группу нельзя изменить, пока на занятии есть отметки студентов
+    /// старой группы.
+    /// @throws NotFoundException Если занятие или преподаватель не найдены.
+    /// @throws ValidationException Если данные некорректны или группа занята.
     void updateLesson(int id,
                       const std::string& date,
                       const std::string& discipline,
@@ -158,64 +158,64 @@ public:
                       LessonType type,
                       const std::string& groupNumber,
                       int teacherId);
-    /// @brief Removes a lesson together with all its marks.
-    /// @throws NotFoundException When the lesson does not exist.
+    /// @brief Удаляет занятие вместе со всеми его отметками.
+    /// @throws NotFoundException Если занятие не найдено.
     void removeLesson(int id);
-    /// @brief Finds a lesson by ID.
-    /// @throws NotFoundException When the lesson does not exist.
+    /// @brief Ищет занятие по ID.
+    /// @throws NotFoundException Если занятие не найдено.
     std::shared_ptr<Lesson> findLesson(int id) const;
-    /// @return True when the lesson exists.
+    /// @return true, если занятие существует.
     bool hasLesson(int id) const noexcept;
-    /// @return All lessons ordered by ID.
+    /// @return Все занятия по порядку ID.
     const std::map<int, std::shared_ptr<Lesson>>& getLessons() const noexcept;
 
-    /// @brief Sets a mark for a student on a lesson.
+    /// @brief Ставит отметку студенту на занятии.
     ///
-    /// A second mark for the same pair updates the status. The student
-    /// must be in the group of the lesson.
-    /// @throws NotFoundException When the student or the lesson does not exist.
-    /// @throws ValidationException When the student is from another group.
+    /// Повторная отметка для той же пары меняет статус. Студент должен
+    /// учиться в группе занятия.
+    /// @throws NotFoundException Если студент или занятие не найдены.
+    /// @throws ValidationException Если студент из другой группы.
     void markAttendance(int studentId, int lessonId, AttendanceStatus status);
-    /// @brief Removes a mark.
-    /// @throws NotFoundException When the mark does not exist.
+    /// @brief Удаляет отметку.
+    /// @throws NotFoundException Если отметка не найдена.
     void removeAttendance(int studentId, int lessonId);
-    /// @return True when the mark exists.
+    /// @return true, если отметка существует.
     bool hasAttendance(int studentId, int lessonId) const noexcept;
-    /// @brief Returns the mark status.
-    /// @throws NotFoundException When the mark does not exist.
+    /// @brief Возвращает статус отметки.
+    /// @throws NotFoundException Если отметка не найдена.
     AttendanceStatus getAttendanceStatus(int studentId, int lessonId) const;
-    /// @return All marks with the key (studentId, lessonId).
+    /// @return Все отметки с ключом (studentId, lessonId).
     const std::map<std::pair<int, int>, AttendanceRecord>&
     getAttendanceRecords() const noexcept;
 
-    /// @brief Builds a report using the given strategy (Strategy pattern).
+    /// @brief Строит отчёт с помощью заданной стратегии (паттерн Strategy).
     ///
-    /// The manager does not know the report type, it only calls generate().
-    /// @param strategy Report strategy.
-    /// @return Report text.
+    /// Менеджер не знает тип отчёта, он только вызывает generate().
+    /// @param strategy Стратегия отчёта.
+    /// @return Текст отчёта.
     std::string buildReport(const IReportStrategy& strategy) const;
 
-    /// @brief Saves all data to the current storage.
-    /// @throws StorageException When no storage is set or saving fails.
+    /// @brief Сохраняет все данные в текущее хранилище.
+    /// @throws StorageException Если хранилище не задано или сохранение не удалось.
     void save() const;
-    /// @brief Replaces all data with the data from the current storage.
+    /// @brief Заменяет все данные данными из текущего хранилища.
     ///
-    /// If the snapshot is broken, an exception is thrown and the current
-    /// data stays unchanged.
-    /// @throws StorageException When no storage is set or the data is broken.
+    /// Если снимок повреждён, выбрасывается исключение, а текущие данные
+    /// остаются без изменений.
+    /// @throws StorageException Если хранилище не задано или данные повреждены.
     void load();
-    /// @brief Removes all data from memory and resets the ID counters.
+    /// @brief Очищает все данные в памяти и сбрасывает счётчики ID.
     void clear() noexcept;
 
-    /// @return Number of students.
+    /// @return Количество студентов.
     std::size_t studentCount() const noexcept;
-    /// @return Number of teachers.
+    /// @return Количество преподавателей.
     std::size_t teacherCount() const noexcept;
-    /// @return Number of subjects.
+    /// @return Количество предметов.
     std::size_t subjectCount() const noexcept;
-    /// @return Number of lessons.
+    /// @return Количество занятий.
     std::size_t lessonCount() const noexcept;
-    /// @return Number of attendance marks.
+    /// @return Количество отметок посещаемости.
     std::size_t attendanceCount() const noexcept;
 
 private:
