@@ -31,10 +31,14 @@ private slots:
     void statisticsAndPercent();
     void subjectStatisticsSkipExcused();
     void groupQueriesAndSorting();
+    void sameDateLessonsSortedById();
     void periodText();
     void groupStrategy();
+    void emptyPeriods();
     void studentStrategy();
     void lessonStrategy();
+    void lessonWithoutStudents();
+    void lessonWithExcusedAndEmptyTopic();
     void strategyValidation();
 
 private:
@@ -173,6 +177,22 @@ void TestReports::groupQueriesAndSorting() {
     QVERIFY(lessonsOfGroup(database, "25999", "", "").empty());
 }
 
+void TestReports::sameDateLessonsSortedById() {
+    auto& database = DatabaseManager::getInstance();
+    const auto first = database.addLesson(
+        "2026-12-10", "Операционные системы", "Первая",
+        LessonType::Lecture, "25998", teacher_->getId());
+    const auto second = database.addLesson(
+        "2026-12-10", "Операционные системы", "Вторая",
+        LessonType::Seminar, "25998", teacher_->getId());
+    QVERIFY(first->getId() < second->getId());
+
+    const auto lessons = lessonsOfGroup(database, "25998", "", "");
+    QCOMPARE(static_cast<int>(lessons.size()), 2);
+    QCOMPARE(lessons[0]->getId(), first->getId());
+    QCOMPARE(lessons[1]->getId(), second->getId());
+}
+
 void TestReports::periodText() {
     QCOMPARE(qs(formatPeriod("", "")), QStringLiteral("весь период"));
     QCOMPARE(qs(formatPeriod("2026-12-01", "2026-12-10")),
@@ -211,6 +231,22 @@ void TestReports::groupStrategy() {
     const GroupReportStrategy emptyGroup("25999");
     const QString emptyReport = qs(emptyGroup.generate(database));
     QVERIFY(emptyReport.contains(QStringLiteral("В группе «25999» нет студентов.")));
+}
+
+void TestReports::emptyPeriods() {
+    auto& database = DatabaseManager::getInstance();
+
+    const QString studentReport = qs(
+        StudentReportStrategy(abramova_->getId(), "2027-01-01", "2027-01-31")
+            .generate(database));
+    QVERIFY(studentReport.contains(QStringLiteral("Студент: Абрамова Мария Сергеевна")));
+    QVERIFY(studentReport.contains(QStringLiteral("не найдено")));
+
+    const QString groupReport = qs(
+        GroupReportStrategy("25943", "2027-01-01", "2027-01-31").generate(database));
+    QVERIFY(groupReport.contains(QStringLiteral("Занятий за период: 0")));
+    QVERIFY(groupReport.contains(
+        QStringLiteral("За выбранный период занятий для группы не найдено.")));
 }
 
 void TestReports::studentStrategy() {
@@ -264,6 +300,46 @@ void TestReports::lessonStrategy() {
     const QString lectureReport = qs(LessonReportStrategy(osLecture_->getId()).generate(database));
     QVERIFY(lectureReport.contains(QStringLiteral("Присутствовали: 2")));
     QVERIFY(lectureReport.contains(QStringLiteral("Отсутствовали (неуважительная причина): 0")));
+}
+
+void TestReports::lessonWithoutStudents() {
+    auto& database = DatabaseManager::getInstance();
+    const auto lesson = database.addLesson(
+        "2026-12-10", "Операционные системы", "",
+        LessonType::Lecture, "25999", teacher_->getId());
+
+    const QString report = qs(LessonReportStrategy(lesson->getId()).generate(database));
+    QVERIFY(report.contains(QStringLiteral("Тема: —")));
+    QVERIFY(report.contains(QStringLiteral("В группе «25999» нет студентов.")));
+}
+
+void TestReports::lessonWithExcusedAndEmptyTopic() {
+    auto& database = DatabaseManager::getInstance();
+    const auto lesson = database.addLesson(
+        "2026-12-10", "Операционные системы", "",
+        LessonType::Lecture, "25943", teacher_->getId());
+    database.markAttendance(abramova_->getId(), lesson->getId(),
+                            AttendanceStatus::AbsentExcused);
+    database.markAttendance(yakovlev_->getId(), lesson->getId(),
+                            AttendanceStatus::Present);
+
+    const QString lessonReport = qs(LessonReportStrategy(lesson->getId()).generate(database));
+    QVERIFY(lessonReport.contains(QStringLiteral("Тема: —")));
+    QVERIFY(lessonReport.contains(QStringLiteral("Всего студентов: 2")));
+    QVERIFY(lessonReport.contains(QStringLiteral("Присутствовали: 1")));
+    QVERIFY(lessonReport.contains(
+        QStringLiteral("Отсутствовали (уважительная причина): 1")));
+    QVERIFY(lessonReport.contains(
+        QStringLiteral("Отсутствовали (неуважительная причина): 0")));
+    QVERIFY(lessonReport.contains(QStringLiteral("Отсутствовал (уважительная причина)")));
+
+    const QString studentReport = qs(
+        StudentReportStrategy(abramova_->getId(), "2026-12-10", "2026-12-10")
+            .generate(database));
+    QVERIFY(studentReport.contains(QStringLiteral("Всего занятий: 1")));
+    QVERIFY(studentReport.contains(
+        QStringLiteral("Отсутствовал (уважительная причина): 1")));
+    QVERIFY(studentReport.contains(QStringLiteral("—")));
 }
 
 void TestReports::strategyValidation() {

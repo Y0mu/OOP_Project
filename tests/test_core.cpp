@@ -215,6 +215,14 @@ void TestCore::enumConversions() {
     QCOMPARE(qs(toRussian(AttendanceStatus::Present)),
              QStringLiteral("Присутствовал"));
     QVERIFY_EXCEPTION_THROWN(attendanceStatusFromString("late"), ValidationException);
+
+    // Unknown enum values must not slip through.
+    QVERIFY_EXCEPTION_THROWN(toString(static_cast<LessonType>(99)), ValidationException);
+    QVERIFY_EXCEPTION_THROWN(toString(static_cast<AttendanceStatus>(99)),
+                             ValidationException);
+    QCOMPARE(qs(toRussian(static_cast<LessonType>(99))), QStringLiteral("Неизвестно"));
+    QCOMPARE(qs(toRussian(static_cast<AttendanceStatus>(99))),
+             QStringLiteral("Неизвестно"));
 }
 
 void TestCore::dateChecks() {
@@ -227,8 +235,11 @@ void TestCore::dateChecks() {
     QVERIFY(!dates::isValidIsoDate("2026-13-01"));
     QVERIFY(!dates::isValidIsoDate("2026-12-00"));
     QVERIFY(!dates::isValidIsoDate("2026-4-01"));
+    QVERIFY(!dates::isValidIsoDate("2026-1A-01"));
+    QVERIFY(!dates::isValidIsoDate("2026-12-3X"));
     QVERIFY(!dates::isValidIsoDate("01.12.2026"));
     QVERIFY(!dates::isValidIsoDate("1899-12-31"));
+    QVERIFY(!dates::isValidIsoDate("2201-01-01"));
 
     QVERIFY(dates::isInPeriod("2026-12-05", "2026-12-05", "2026-12-05"));
     QVERIFY(!dates::isInPeriod("2026-12-04", "2026-12-05", "2026-12-10"));
@@ -269,6 +280,16 @@ void TestCore::validatorsCheckInput() {
              QStringLiteral("SQL"));
     QVERIFY_EXCEPTION_THROWN(validators::optionalText("abcdefghijk", "Тема", 10),
                              ValidationException);
+    QVERIFY_EXCEPTION_THROWN(validators::optionalText("a\tb", "Тема", 10),
+                             ValidationException);
+
+    QCOMPARE(qs(validators::requireFullName("Ivan Petrov")),
+             QStringLiteral("Ivan Petrov"));
+    QVERIFY_EXCEPTION_THROWN(validators::requireFullName("---"), ValidationException);
+    QCOMPARE(qs(validators::requireGroupNumber("Группа-1")),
+             QStringLiteral("Группа-1"));
+    QVERIFY_EXCEPTION_THROWN(validators::requireGroupNumber("---"),
+                             ValidationException);
 
     validators::requirePeriod("", "");
     validators::requirePeriod("2026-12-01", "2026-12-10");
@@ -290,6 +311,9 @@ void TestCore::textHelpers() {
     QCOMPARE(qs(text::padRight("Иван", 6)), QStringLiteral("Иван  "));
     QCOMPARE(qs(text::padLeft("7", 3)), QStringLiteral("  7"));
     QCOMPARE(qs(text::padRight("Иванов", 5)), QStringLiteral("Ив..."));
+    QCOMPARE(qs(text::padRight("Иванов", 3)), QStringLiteral("Ива"));
+    QCOMPARE(qs(text::padLeft("abc", 3)), QStringLiteral("abc"));
+    QCOMPARE(qs(text::padLeft("abcdef", 4)), QStringLiteral("a..."));
     QCOMPARE(qs(text::formatDouble(75.0, 2)), QStringLiteral("75.00"));
     QCOMPARE(qs(text::formatDouble(100.0 / 3.0, 2)), QStringLiteral("33.33"));
 }

@@ -63,12 +63,58 @@ class TestExport : public QObject {
     Q_OBJECT
 
 private slots:
+    void sheetStorageAccessors();
     void statementSheetLayout();
     void statementSheetEdgeCases();
     void reportSheetLayout();
+    void reportSheetWithoutRows();
     void savedStatementFile();
     void savedTableFile();
+    void workbookEscapesXmlAndFormats();
+    void sparseTableAndNullExport();
 };
+
+void TestExport::sheetStorageAccessors() {
+    XlsxSheet sheet;
+    QVERIFY(sheet.rows().isEmpty());
+    QVERIFY(sheet.columnWidths().isEmpty());
+    QVERIFY(sheet.rowHeights().isEmpty());
+    QVERIFY(sheet.merges().isEmpty());
+
+    sheet.setColumnWidth(2, 12.5);
+    sheet.setRowHeight(5, 30.0);
+    QCOMPARE(sheet.maxColumn(), 2);
+    QCOMPARE(sheet.maxRow(), 5);
+    QCOMPARE(sheet.columnWidths().value(2), 12.5);
+    QCOMPARE(sheet.rowHeights().value(5), 30.0);
+
+    sheet.setText(0, 0, QStringLiteral("42"));
+    sheet.setText(0, 1, QStringLiteral("-3.14"));
+    sheet.setText(0, 2, QStringLiteral("abc"));
+    sheet.setText(0, 3, QStringLiteral(""));
+    sheet.setText(0, 4, QStringLiteral("10 %"));
+    QVERIFY(cellAt(sheet, 0, 0).numeric);
+    QVERIFY(cellAt(sheet, 0, 1).numeric);
+    QVERIFY(!cellAt(sheet, 0, 2).numeric);
+    QVERIFY(!cellAt(sheet, 0, 3).numeric);
+    QVERIFY(!cellAt(sheet, 0, 4).numeric);
+    QCOMPARE(sheet.maxColumn(), 4);
+
+    XlsxCell cell;
+    cell.text = QStringLiteral("x");
+    cell.bold = true;
+    cell.align = XlsxAlignLeft;
+    sheet.setCell(1, 2, cell);
+    QCOMPARE(cellAt(sheet, 1, 2).text, QStringLiteral("x"));
+    QVERIFY(cellAt(sheet, 1, 2).bold);
+    QVERIFY(cellAt(sheet, 1, 2).align == XlsxAlignLeft);
+    QCOMPARE(static_cast<int>(sheet.rows().size()), 2);
+
+    sheet.merge(0, 0, 1, 2);
+    sheet.merge(0, 26, 0, 27);
+    QVERIFY(sheet.merges().contains(QStringLiteral("A1:C2")));
+    QVERIFY(sheet.merges().contains(QStringLiteral("AA1:AB1")));
+}
 
 void TestExport::statementSheetLayout() {
     const XlsxSheet sheet = buildStatementSheet(
@@ -241,6 +287,20 @@ void TestExport::reportSheetLayout() {
     QVERIFY(cellAt(sheet, 3, 0).bottom == XlsxMedium);
 }
 
+void TestExport::reportSheetWithoutRows() {
+    QTableWidget table(0, 3);
+    table.setHorizontalHeaderLabels(
+        {QStringLiteral("№"), QStringLiteral("ФИО"), QStringLiteral("Посещаемость")});
+
+    const XlsxSheet sheet = buildReportSheet(QStringLiteral("Пустой отчёт"), table);
+    QCOMPARE(sheet.maxColumn(), 2);
+    QCOMPARE(sheet.maxRow(), 1);
+    QVERIFY(sheet.merges().contains(QStringLiteral("A1:C1")));
+    QCOMPARE(cellAt(sheet, 0, 0).text, QStringLiteral("Пустой отчёт"));
+    QVERIFY(cellAt(sheet, 1, 0).bottom == XlsxMedium);
+    QVERIFY(cellAt(sheet, 1, 2).right == XlsxMedium);
+}
+
 void TestExport::savedStatementFile() {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
@@ -284,6 +344,82 @@ void TestExport::savedTableFile() {
 
     QVERIFY(!saveTableToXlsx(nullptr, path));
     QVERIFY(!saveTableToXlsx(&table, QString()));
+}
+
+void TestExport::workbookEscapesXmlAndFormats() {
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString path = QDir(dir.path()).filePath(QStringLiteral("formats.xlsx"));
+
+    XlsxSheet sheet;
+    sheet.setColumnWidth(0, 7.5);
+    sheet.setRowHeight(0, 20);
+
+    // An empty cell without borders must not be written.
+    XlsxCell empty;
+    sheet.setCell(0, 0, empty);
+
+    XlsxCell special;
+    special.text = QStringLiteral("A&B <tag> \"quoted\" 'apos'");
+    special.bold = true;
+    special.wrap = true;
+    special.rotation = 45;
+    special.align = XlsxAlignLeft;
+    special.left = XlsxThin;
+    special.right = XlsxMedium;
+    special.top = XlsxThin;
+    special.bottom = XlsxMedium;
+    sheet.setCell(0, 1, special);
+
+    XlsxCell number;
+    number.text = QStringLiteral("12.5");
+    number.numeric = true;
+    number.align = XlsxAlignCenter;
+    sheet.setCell(0, 2, number);
+
+    XlsxCell textNumber;
+    textNumber.text = QStringLiteral("12.5");
+    textNumber.numeric = false;
+    sheet.setCell(0, 3, textNumber);
+
+    XlsxCell oddBorder;
+    oddBorder.text = QStringLiteral("border");
+    oddBorder.left = static_cast<XlsxBorder>(99);
+    sheet.setCell(0, 4, oddBorder);
+
+    QVERIFY(saveSheetToXlsx(sheet, path));
+    const QByteArray bytes = readAll(path);
+    QVERIFY(!bytes.isEmpty());
+    QVERIFY(bytes.contains("&amp;"));
+    QVERIFY(bytes.contains("&lt;tag&gt;"));
+    QVERIFY(bytes.contains("&quot;quoted&quot;"));
+    QVERIFY(bytes.contains("&apos;apos&apos;"));
+    QVERIFY(bytes.contains("<v>12.5</v>"));
+    QVERIFY(bytes.contains("textRotation=\"45\""));
+    QVERIFY(bytes.contains("wrapText=\"1\""));
+    QVERIFY(bytes.contains("horizontal=\"left\""));
+    QVERIFY(bytes.contains("horizontal=\"center\""));
+    QVERIFY(bytes.contains("ht=\"20.00\""));
+    QVERIFY(bytes.contains("<left style=\"none\">"));
+    QVERIFY(!bytes.contains("<c r=\"A1\""));
+}
+
+void TestExport::sparseTableAndNullExport() {
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString path = QDir(dir.path()).filePath(QStringLiteral("sparse.xlsx"));
+
+    QTableWidget table(1, 2);
+    table.setItem(0, 0, new QTableWidgetItem(QStringLiteral("5")));
+    // The second cell is empty and must be skipped.
+
+    QVERIFY(saveTableToXlsx(&table, path));
+    const QByteArray bytes = readAll(path);
+    QVERIFY(bytes.contains("<v>5</v>"));
+    QVERIFY(!bytes.contains("<c r=\"B2\""));
+
+    // A null table is ignored before any dialog is shown.
+    exportTableToXlsx(nullptr, nullptr, QStringLiteral("unused.xlsx"));
 }
 
 QTEST_MAIN(TestExport)

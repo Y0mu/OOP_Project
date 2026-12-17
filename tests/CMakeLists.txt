@@ -10,6 +10,12 @@ add_attendance_test(test_database test_database.cpp)
 add_attendance_test(test_reports test_reports.cpp)
 add_attendance_test(test_csv test_csv.cpp)
 
+add_executable(test_gui_helpers test_gui_helpers.cpp)
+target_link_libraries(test_gui_helpers PRIVATE attendance_core Qt6::Widgets Qt6::Test)
+set_target_properties(test_gui_helpers PROPERTIES AUTOMOC ON)
+add_test(NAME test_gui_helpers COMMAND test_gui_helpers)
+set_tests_properties(test_gui_helpers PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
 add_executable(test_sqlite test_sqlite.cpp)
 target_link_libraries(test_sqlite PRIVATE attendance_sqlite Qt6::Sql Qt6::Test)
 set_target_properties(test_sqlite PROPERTIES AUTOMOC ON)
