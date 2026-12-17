@@ -32,4 +32,4 @@ void Student::printInfo(std::ostream& out) const {
     out << ", группа: " << groupNumber_;
 }
 
-} // namespace attendance
+}

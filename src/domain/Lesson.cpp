@@ -106,4 +106,4 @@ std::ostream& operator<<(std::ostream& out, const Lesson& lesson) {
     return out;
 }
 
-} // namespace attendance
+} 

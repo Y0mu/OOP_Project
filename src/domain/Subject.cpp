@@ -26,4 +26,4 @@ void Subject::printInfo(std::ostream& out) const {
     out << "[Предмет] ID=" << id_ << ", название: " << name_;
 }
 
-} // namespace attendance
+} 

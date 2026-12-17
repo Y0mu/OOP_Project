@@ -45,4 +45,4 @@ void Teacher::printInfo(std::ostream& out) const {
         << ", должность: " << position_;
 }
 
-} // namespace attendance
+} 

@@ -41,4 +41,4 @@ std::ostream& operator<<(std::ostream& out, const Person& person) {
     return out;
 }
 
-} // namespace attendance
+}
