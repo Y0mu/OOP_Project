@@ -8,6 +8,8 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 set(CMAKE_AUTOMOC ON)
 
+include(CTest)
+
 # Core lib. No Qt here.
 add_library(attendance_core STATIC
     src/core/TextUtils.cpp
@@ -131,6 +133,15 @@ if(Qt6_FOUND)
         AUTOMOC ON
         WIN32_EXECUTABLE TRUE
     )
+
+    if(BUILD_TESTING)
+        find_package(Qt6 QUIET COMPONENTS Test)
+        if(Qt6Test_FOUND)
+            add_subdirectory(tests)
+        else()
+            message(STATUS "Qt6 Test not found: tests are skipped")
+        endif()
+    endif()
 
     # Copy Qt DLLs next to the exe.
     find_program(WINDEPLOYQT_EXECUTABLE windeployqt HINTS ${Qt6_DIR}/../../../bin)

@@ -65,6 +65,16 @@ cmake --build build-gui
 cmake --build build-gui --target deploy_gui
 ```
 
+## Тесты
+
+Автотесты на **Qt Test** лежат в `tests/` и собираются вместе с проектом. Они проверяют
+домен и валидаторы, `DatabaseManager`, расчёт отчётов, хранение в CSV и SQLite,
+`SaveScheduler`, а также сборку ведомости и `.xlsx`.
+
+```powershell
+ctest --test-dir build-gui --output-on-failure
+```
+
 ## Запуск
 
 ```powershell
