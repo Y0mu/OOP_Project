@@ -1,12 +1,13 @@
-cmake_minimum_required(VERSION 3.21)
+cmake_minimum_required(VERSION 3.21 FATAL_ERROR)
 
-project(AttendanceSystem LANGUAGES CXX)
+project(AttendanceSystem VERSION 1.0.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
 include(CTest)
+enable_testing()
 
 # find_program instead of find_package(Doxygen): Doxygen on Windows fails on
 # non-ASCII project paths when invoked by FindDoxygen at configure time.
@@ -78,6 +79,18 @@ target_link_libraries(attendance_gui PRIVATE
 )
 
 if(BUILD_TESTING)
+    # GoogleTest: используем установленный пакет, иначе скачиваем через FetchContent.
+    find_package(GTest QUIET)
+    if(NOT GTest_FOUND)
+        include(FetchContent)
+        FetchContent_Declare(
+            googletest
+            URL https://github.com/google/googletest/archive/refs/tags/v1.15.2.zip
+        )
+        set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
+        FetchContent_MakeAvailable(googletest)
+    endif()
+    include(GoogleTest)
     add_subdirectory(tests)
 endif()
 

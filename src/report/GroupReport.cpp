@@ -42,4 +42,8 @@ GroupReport buildGroupReport(const Database& database, const QString& group) {
               });
     return report;
 }
+GroupReport GroupReportStrategy::generate(const Database& database,
+                                          const QString& group) const {
+    return buildGroupReport(database, group);
+}
 } // namespace attendance

@@ -1,8 +1,10 @@
 #pragma once
 
 #include "database/Database.h"
+#include "report/GroupReport.h"
 
 #include <QWidget>
+#include <memory>
 
 class QComboBox;
 class QLabel;
@@ -21,6 +23,7 @@ private:
     void exportXlsx();
 
     Database& database_;
+    std::unique_ptr<IReportStrategy> strategy_;
     QComboBox* groupBox_ = nullptr;
     QLabel* summary_ = nullptr;
     QTableWidget* table_ = nullptr;

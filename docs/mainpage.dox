@@ -8,10 +8,10 @@
 
 \section uml_diagram UML-диаграмма классов
 
-Диаграмма автоматически строится Doxygen через Graphviz из файла
-`docs/AttendanceSystemClasses.dot` и вставляется на эту страницу.
+UML-диаграмма классов (исходник — `docs/AttendanceSystemClasses.puml`,
+ортогональные связи, PlantUML) вставлена на эту страницу:
 
-\dotfile AttendanceSystemClasses.dot "UML-диаграмма классов" width=1600
+\image html AttendanceSystemClasses.png "UML-диаграмма классов" width=1400
 
 \section structure Структура
 

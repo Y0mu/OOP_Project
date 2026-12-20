@@ -22,10 +22,12 @@
 
 ## UML-диаграмма классов
 
-Диаграмма классов строится Doxygen через Graphviz из файла
-[docs/AttendanceSystemClasses.dot](docs/AttendanceSystemClasses.dot) и вставляется
-на главную страницу документации [docs/doxygen/html/index.html](docs/doxygen/html/index.html)
-(раздел «UML-диаграмма классов»).
+UML-диаграмма классов нарисована в PlantUML (ортогональные связи, без диагоналей):
+исходник [docs/AttendanceSystemClasses.puml](docs/AttendanceSystemClasses.puml),
+картинки [docs/AttendanceSystemClasses.png](docs/AttendanceSystemClasses.png) и
+[docs/AttendanceSystemClasses.svg](docs/AttendanceSystemClasses.svg). Диаграмма
+вставляется на главную страницу документации
+[docs/doxygen/html/index.html](docs/doxygen/html/index.html) (раздел «UML-диаграмма классов»).
 
 ## Устройство
 
@@ -46,7 +48,7 @@
 MSYS2 MinGW-w64. На этой машине зависимости установлены в `D:\msys64`:
 
 ```powershell
-D:\msys64\usr\bin\pacman.exe -S --needed mingw-w64-x86_64-gcc mingw-w64-x86_64-qt6-base mingw-w64-x86_64-cmake mingw-w64-x86_64-ninja mingw-w64-x86_64-doxygen mingw-w64-ucrt-x86_64-graphviz
+D:\msys64\usr\bin\pacman.exe -S --needed mingw-w64-x86_64-gcc mingw-w64-x86_64-qt6-base mingw-w64-x86_64-cmake mingw-w64-x86_64-ninja mingw-w64-x86_64-doxygen mingw-w64-x86_64-gtest mingw-w64-ucrt-x86_64-graphviz
 ```
 
 ```powershell
@@ -60,8 +62,10 @@ D:\msys64\usr\bin\pacman.exe -S --needed mingw-w64-x86_64-gcc mingw-w64-x86_64-q
 
 ## Тесты
 
-Простые тесты-исполняемые файлы лежат в `tests/` (`test_core`, `test_database`,
-`test_export`) и собираются вместе с проектом.
+Автотесты на **Google Test** лежат в `tests/` (`test_core`, `test_database`,
+`test_export`) и собираются вместе с проектом. Используются `TEST`, `TEST_F`
+(фикстуры с `SetUp`), `EXPECT_*` / `ASSERT_*`, а также `gtest_discover_tests` в CMake.
+Если пакет GTest не установлен, CMake скачивает его через `FetchContent`.
 
 ```powershell
 $env:PATH = "D:\msys64\mingw64\bin;$env:PATH"

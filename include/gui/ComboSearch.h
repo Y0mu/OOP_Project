@@ -41,6 +41,7 @@ inline QString comboValue(const QComboBox* combo) {
 }
 
 /// @brief Делает выпадающий список полем поиска с прокруткой и подсказками.
+/// @param combo Список, который нужно сделать полем поиска.
 /// @param visibleRows Максимальное число видимых строк списка.
 inline void makeComboSearchable(QComboBox* combo, int visibleRows = 6) {
     combo->setEditable(true);
@@ -50,7 +51,7 @@ inline void makeComboSearchable(QComboBox* combo, int visibleRows = 6) {
     if (combo->currentIndex() >= 0) {
         combo->lineEdit()->setText(combo->itemText(combo->currentIndex()));
     }
-    auto* completer = new QCompleter(combo->model(), combo);
+    QCompleter* completer = new QCompleter(combo->model(), combo);
     completer->setCaseSensitivity(Qt::CaseInsensitive);
     completer->setFilterMode(Qt::MatchContains);
     completer->setCompletionMode(QCompleter::PopupCompletion);

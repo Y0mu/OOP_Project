@@ -1,3 +1,10 @@
+/**
+ * \file Database.h
+ * \brief Хранилище данных приложения: Singleton и SQLite.
+ *
+ * Класс Database хранит данные в памяти и сохраняет их в файл SQLite
+ * после каждого изменения.
+ */
 #pragma once
 
 #include "domain/Domain.h"
@@ -10,9 +17,11 @@
 
 namespace attendance {
 
-/// @brief Хранилище данных приложения (Singleton) с сохранением в SQLite.
-///
-/// Все изменения сразу записываются в файл базы данных.
+/**
+ * \brief Хранилище данных приложения (Singleton) с сохранением в SQLite.
+ *
+ * Все изменения сразу записываются в файл базы данных.
+ */
 class Database {
 public:
     static Database& instance();

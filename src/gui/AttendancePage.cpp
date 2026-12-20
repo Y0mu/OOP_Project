@@ -17,13 +17,13 @@ namespace attendance::gui {
 AttendancePage::AttendancePage(Database& database, QWidget* parent)
     : QWidget(parent), database_(database) {
     setObjectName("Page");
-    auto* root = new QVBoxLayout(this);
+    QVBoxLayout* root = new QVBoxLayout(this);
     root->setContentsMargins(24, 20, 24, 20);
     root->setSpacing(10);
-    auto* title = new QLabel(QStringLiteral("Посещаемость занятий"), this);
+    QLabel* title = new QLabel(QStringLiteral("Посещаемость занятий"), this);
     title->setObjectName("Title");
     root->addWidget(title);
-    auto* filters = new QHBoxLayout();
+    QHBoxLayout* filters = new QHBoxLayout();
     filters->addWidget(new QLabel(QStringLiteral("Группа:"), this));
     groupBox_ = new QComboBox(this);
     groupBox_->setMinimumWidth(140);
@@ -36,11 +36,11 @@ AttendancePage::AttendancePage(Database& database, QWidget* parent)
     makeComboSearchable(subjectBox_);
     filters->addWidget(subjectBox_);
     filters->addStretch();
-    auto* createLessonButton = new QPushButton(QStringLiteral("Создать занятие"), this);
+    QPushButton* createLessonButton = new QPushButton(QStringLiteral("Создать занятие"), this);
     createLessonButton->setObjectName("Primary");
     filters->addWidget(createLessonButton);
     root->addLayout(filters);
-    auto* legend = new QLabel(QStringLiteral(
+    QLabel* legend = new QLabel(QStringLiteral(
         "Клик по клетке меняет статус: ✓ — присутствовал, Н — неуважительная причина, "
         "У — уважительная причина."), this);
     legend->setStyleSheet(QStringLiteral("color: #6B747C;"));
@@ -149,7 +149,7 @@ void AttendancePage::updateTable() {
 void AttendancePage::paintCell(int row, int column) {
     const Student& student = students_[row];
     const Lesson& lesson = lessons_[column - 1];
-    auto* item = table_->item(row, column);
+    QTableWidgetItem* item = table_->item(row, column);
     if (item == nullptr) {
         item = new QTableWidgetItem();
         item->setTextAlignment(Qt::AlignCenter);

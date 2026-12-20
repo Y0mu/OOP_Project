@@ -16,13 +16,13 @@ bool runForm(QWidget* parent, const QString& title, QVector<FormField>& fields) 
     QDialog dialog(parent);
     dialog.setWindowTitle(title);
     dialog.setMinimumWidth(400);
-    auto* layout = new QVBoxLayout(&dialog);
-    auto* form = new QFormLayout();
+    QVBoxLayout* layout = new QVBoxLayout(&dialog);
+    QFormLayout* form = new QFormLayout();
     QVector<QWidget*> inputs;
 
     for (const FormField& field : fields) {
         if (!field.options.isEmpty()) {
-            auto* combo = new QComboBox(&dialog);
+            QComboBox* combo = new QComboBox(&dialog);
             for (int i = 0; i < field.options.size(); ++i) {
                 combo->addItem(field.options[i],
                                i < field.values.size() ? field.values[i] : field.options[i]);
@@ -33,15 +33,15 @@ bool runForm(QWidget* parent, const QString& title, QVector<FormField>& fields) 
             inputs.append(combo);
             form->addRow(field.label, combo);
         } else {
-            auto* edit = new QLineEdit(field.value, &dialog);
+            QLineEdit* edit = new QLineEdit(field.value, &dialog);
             inputs.append(edit);
             form->addRow(field.label, edit);
         }
     }
     layout->addLayout(form);
 
-    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Save | QDialogButtonBox::Cancel,
-                                         &dialog);
+    QDialogButtonBox* buttons =
+        new QDialogButtonBox(QDialogButtonBox::Save | QDialogButtonBox::Cancel, &dialog);
     buttons->button(QDialogButtonBox::Save)->setText(QStringLiteral("Сохранить"));
     buttons->button(QDialogButtonBox::Cancel)->setText(QStringLiteral("Отмена"));
     QObject::connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
@@ -50,7 +50,8 @@ bool runForm(QWidget* parent, const QString& title, QVector<FormField>& fields) 
 
     if (dialog.exec() != QDialog::Accepted) return false;
     for (int i = 0; i < fields.size(); ++i) {
-        if (auto* combo = qobject_cast<QComboBox*>(inputs[i]))
+        QComboBox* combo = qobject_cast<QComboBox*>(inputs[i]);
+        if (combo != nullptr)
             fields[i].value = comboValue(combo);
         else
             fields[i].value = static_cast<QLineEdit*>(inputs[i])->text().trimmed();

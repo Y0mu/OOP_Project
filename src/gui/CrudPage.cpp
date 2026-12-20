@@ -14,18 +14,18 @@ CrudPage::CrudPage(const QString& title, const QStringList& columns, QWidget* pa
     : QWidget(parent) {
     setObjectName("Page");
     setWindowTitle(title);
-    auto* root = new QVBoxLayout(this);
+    QVBoxLayout* root = new QVBoxLayout(this);
     root->setContentsMargins(24, 20, 24, 20);
     root->setSpacing(12);
-    auto* titleLabel = new QLabel(title, this);
+    QLabel* titleLabel = new QLabel(title, this);
     titleLabel->setObjectName("Title");
     root->addWidget(titleLabel);
 
-    auto* toolbar = new QHBoxLayout();
-    auto* addButton = new QPushButton(QStringLiteral("Добавить"), this);
+    QHBoxLayout* toolbar = new QHBoxLayout();
+    QPushButton* addButton = new QPushButton(QStringLiteral("Добавить"), this);
     addButton->setObjectName("Primary");
-    auto* editButton = new QPushButton(QStringLiteral("Изменить"), this);
-    auto* removeButton = new QPushButton(QStringLiteral("Удалить"), this);
+    QPushButton* editButton = new QPushButton(QStringLiteral("Изменить"), this);
+    QPushButton* removeButton = new QPushButton(QStringLiteral("Удалить"), this);
     toolbar->addWidget(addButton);
     toolbar->addWidget(editButton);
     toolbar->addWidget(removeButton);
@@ -48,14 +48,15 @@ CrudPage::CrudPage(const QString& title, const QStringList& columns, QWidget* pa
     table_->setAlternatingRowColors(true);
     root->addWidget(table_, 1);
 
-    const auto request = [this](const std::function<void(int)>& action) {
-        if (selectedId() <= 0) {
-            QMessageBox::information(this, windowTitle(),
-                                     QStringLiteral("Выберите строку в таблице."));
-            return;
-        }
-        if (action) action(selectedId());
-    };
+    const std::function<void(const std::function<void(int)>&)> request =
+        [this](const std::function<void(int)>& action) {
+            if (selectedId() <= 0) {
+                QMessageBox::information(this, windowTitle(),
+                                         QStringLiteral("Выберите строку в таблице."));
+                return;
+            }
+            if (action) action(selectedId());
+        };
     connect(addButton, &QPushButton::clicked, this, [this]() {
         if (onAdd) onAdd();
     });
@@ -73,7 +74,7 @@ void CrudPage::setRows(const QVector<QStringList>& rows, const QVector<int>& ids
     for (int row = 0; row < rows.size(); ++row) {
         for (int column = 0; column < table_->columnCount(); ++column) {
             const QString text = column < rows[row].size() ? rows[row][column] : QString();
-            auto* item = new QTableWidgetItem(text);
+            QTableWidgetItem* item = new QTableWidgetItem(text);
             if (column == 0) item->setTextAlignment(Qt::AlignCenter);
             table_->setItem(row, column, item);
         }

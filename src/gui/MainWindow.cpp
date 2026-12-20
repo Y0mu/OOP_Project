@@ -12,6 +12,8 @@
 #include <QStackedWidget>
 #include <QVBoxLayout>
 
+#include <functional>
+
 namespace attendance::gui {
 namespace {
 QVector<FormField> studentFields(const Student* s) {
@@ -54,15 +56,15 @@ MainWindow::MainWindow(Database& database, QWidget* parent)
     setWindowTitle(QStringLiteral("Учёт посещаемости учебных занятий"));
     setMinimumSize(960, 600);
     resize(1200, 760);
-    auto* central = new QWidget(this);
-    auto* layout = new QHBoxLayout(central);
+    QWidget* central = new QWidget(this);
+    QHBoxLayout* layout = new QHBoxLayout(central);
     layout->setContentsMargins(0, 0, 0, 0);
     layout->setSpacing(0);
-    auto* sidebar = new QFrame(central);
+    QFrame* sidebar = new QFrame(central);
     sidebar->setFixedWidth(210);
     sidebar->setStyleSheet(QStringLiteral(
         "QFrame { background: #FFFFFF; border-right: 1px solid #CBD2D8; }"));
-    auto* sidebarLayout = new QVBoxLayout(sidebar);
+    QVBoxLayout* sidebarLayout = new QVBoxLayout(sidebar);
     sidebarLayout->setContentsMargins(0, 10, 0, 10);
     sidebarLayout->setSpacing(0);
     layout->addWidget(sidebar);
@@ -93,7 +95,7 @@ MainWindow::MainWindow(Database& database, QWidget* parent)
                             QStringLiteral("Преподаватели"), QStringLiteral("Предметы"),
                             QStringLiteral("Занятия"), QStringLiteral("Отчёт")};
     for (int index = 0; index < names.size(); ++index) {
-        auto* button = new QPushButton(names[index], sidebar);
+        QPushButton* button = new QPushButton(names[index], sidebar);
         button->setObjectName("Nav");
         button->setCheckable(true);
         sidebarLayout->addWidget(button);
@@ -119,7 +121,7 @@ void MainWindow::addLesson(bool fromAttendance) {
                                                 "преподавателей и предметы."));
         return;
     }
-    auto f = lessonFields(database_, nullptr);
+    QVector<FormField> f = lessonFields(database_, nullptr);
     if (!runForm(this, QStringLiteral("Новое занятие"), f)) return;
     const int before = database_.lessons().size();
     if (!database_.addLesson(f[0].value, f[1].value, f[2].value,
@@ -144,14 +146,14 @@ bool MainWindow::confirm(const QString& text) {
 }
 void MainWindow::connectCrudPages() {
     studentsPage_->onAdd = [this]() {
-        auto f = studentFields(nullptr);
+        QVector<FormField> f = studentFields(nullptr);
         if (runForm(this, QStringLiteral("Новый студент"), f))
             apply(database_.addStudent(f[0].value, f[1].value));
     };
     studentsPage_->onEdit = [this](int id) {
         const Student* s = database_.student(id);
         if (s == nullptr) return;
-        auto f = studentFields(s);
+        QVector<FormField> f = studentFields(s);
         if (runForm(this, QStringLiteral("Редактирование студента"), f))
             apply(database_.updateStudent(id, f[0].value, f[1].value));
     };
@@ -163,14 +165,14 @@ void MainWindow::connectCrudPages() {
             apply(database_.removeStudent(id));
     };
     teachersPage_->onAdd = [this]() {
-        auto f = teacherFields(nullptr);
+        QVector<FormField> f = teacherFields(nullptr);
         if (runForm(this, QStringLiteral("Новый преподаватель"), f))
             apply(database_.addTeacher(f[0].value, f[1].value, f[2].value));
     };
     teachersPage_->onEdit = [this](int id) {
         const Teacher* t = database_.teacher(id);
         if (t == nullptr) return;
-        auto f = teacherFields(t);
+        QVector<FormField> f = teacherFields(t);
         if (runForm(this, QStringLiteral("Редактирование преподавателя"), f))
             apply(database_.updateTeacher(id, f[0].value, f[1].value, f[2].value));
     };
@@ -200,7 +202,7 @@ void MainWindow::connectCrudPages() {
     lessonsPage_->onEdit = [this](int id) {
         const Lesson* l = database_.lesson(id);
         if (l == nullptr) return;
-        auto f = lessonFields(database_, l);
+        QVector<FormField> f = lessonFields(database_, l);
         if (runForm(this, QStringLiteral("Редактирование занятия"), f))
             apply(database_.updateLesson(id, f[0].value, f[1].value, f[2].value,
                                          lessonTypeFromString(f[3].value), f[4].value,
@@ -219,7 +221,7 @@ void MainWindow::refreshAll() {
     attendance_->refresh();
     QVector<QStringList> rows;
     QVector<int> ids;
-    const auto fill = [&rows, &ids](int id, const QStringList& row) {
+    const std::function<void(int, const QStringList&)> fill = [&rows, &ids](int id, const QStringList& row) {
         rows.append(row);
         ids.append(id);
     };

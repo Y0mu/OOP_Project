@@ -1,0 +1,170 @@
+@startuml AttendanceSystemClasses
+title Система учёта посещаемости учебных занятий — диаграмма классов
+
+skinparam linetype ortho
+skinparam shadowing false
+skinparam monochrome true
+skinparam classAttributeIconSize 0
+skinparam nodesep 45
+skinparam ranksep 55
+skinparam padding 3
+skinparam class {
+    BackgroundColor #FFFFFF
+    BorderColor #000000
+    ArrowColor #000000
+    FontName "Segoe UI"
+    FontSize 10
+}
+
+class MainWindow {
+    - database_ : Database&
+    - stack_ : QStackedWidget*
+    - attendance_ : AttendancePage*
+    - report_ : ReportPage*
+    + MainWindow(database, parent)
+    + refreshAll()
+    - connectCrudPages()
+    - addLesson(fromAttendance)
+}
+
+class AttendancePage {
+    - database_ : Database&
+    - students_ : QVector<Student>
+    - lessons_ : QVector<Lesson>
+    + refresh()
+    + showGroup(group)
+    - onCellClicked(row, column)
+    - paintCell(row, column)
+}
+
+class CrudPage {
+    - ids_ : QVector<int>
+    + onAdd : std::function<void()>
+    + onEdit : std::function<void(int)>
+    + onRemove : std::function<void(int)>
+    + setRows(rows, ids)
+}
+
+class ReportPage {
+    - database_ : Database&
+    - strategy_ : unique_ptr<IReportStrategy>
+    + refresh()
+    - buildReport()
+    - exportXlsx()
+}
+
+abstract class IReportStrategy {
+    + ~IReportStrategy()
+    + generate(database, group) : GroupReport
+}
+
+class GroupReportStrategy {
+    + generate(database, group) : GroupReport
+}
+
+class GroupReport {
+    + group : QString
+    + lessons : QVector<Lesson>
+    + rows : QVector<GroupReportRow>
+    + total : AttendanceStats
+}
+
+class GroupReportRow {
+    + student : Student
+    + stats : AttendanceStats
+}
+
+class AttendanceStats {
+    + lessons : int
+    + present : int
+    + excused : int
+    + unexcused : int
+    + percent() : double
+}
+
+class Database <<Singleton>> {
+    - students_ : QVector<Student>
+    - teachers_ : QVector<Teacher>
+    - subjects_ : QVector<Subject>
+    - lessons_ : QVector<Lesson>
+    - attendance_ : QMap<QPair<int,int>, AttendanceStatus>
+    + instance() : Database&
+    + open(path) : bool
+    + addStudent(name, group) : bool
+    + removeStudent(id) : bool
+    + addLesson(...) : bool
+    + removeLesson(id) : bool
+    + setAttendance(student, lesson, status) : bool
+    + hasAttendance(student, lesson) : bool
+    + groups() : QStringList
+    - load() : bool
+    - persist() : bool
+}
+
+class Person {
+    + id : int
+    + fullName : QString
+}
+
+class Student {
+    + group : QString
+}
+
+class Teacher {
+    + department : QString
+    + position : QString
+}
+
+class Subject {
+    + id : int
+    + name : QString
+}
+
+class Lesson {
+    + id : int
+    + date : QString
+    + discipline : QString
+    + type : LessonType
+    + group : QString
+    + teacherId : int
+}
+
+class SQLite <<storage>> {
+    + attendance.db
+}
+
+' ---------- Наследование ----------
+Person <|-- Student
+Person <|-- Teacher
+IReportStrategy <|-- GroupReportStrategy
+
+' ---------- Композиция / агрегация ----------
+MainWindow "1" *--> "1" AttendancePage
+MainWindow "1" *--> "1..4" CrudPage
+MainWindow "1" *--> "1" ReportPage
+MainWindow "1" o--> "1" Database : database_
+
+ReportPage "1" *--> "1" IReportStrategy : strategy_
+GroupReportStrategy ..> GroupReport : generate()
+
+GroupReport "1" *--> "0..*" GroupReportRow : rows
+GroupReport "1" *--> "1" AttendanceStats : total
+GroupReportRow "1" *--> "1" AttendanceStats : stats
+GroupReportRow "1" --> "1" Student : student
+
+Database "1" *--> "0..*" Student : students_
+Database "1" *--> "0..*" Teacher : teachers_
+Database "1" *--> "0..*" Subject : subjects_
+Database "1" *--> "0..*" Lesson : lessons_
+
+Database ..> SQLite : QSqlQuery
+AttendancePage ..> Database
+ReportPage ..> Database : database_
+
+note bottom of Database
+  Singleton: instance() возвращает единственный объект.
+  persist(): транзакция «DELETE все таблицы + INSERT из памяти».
+  Ключ attendance_ — (studentId, lessonId); нет ключа = «не отмечен».
+end note
+
+@enduml

@@ -15,22 +15,24 @@
 
 namespace attendance::gui {
 ReportPage::ReportPage(Database& database, QWidget* parent)
-    : QWidget(parent), database_(database) {
+    : QWidget(parent),
+      database_(database),
+      strategy_(std::make_unique<GroupReportStrategy>()) {
     setObjectName("Page");
-    auto* root = new QVBoxLayout(this);
+    QVBoxLayout* root = new QVBoxLayout(this);
     root->setContentsMargins(24, 20, 24, 20);
     root->setSpacing(10);
-    auto* title = new QLabel(QStringLiteral("Отчёт по группе"), this);
+    QLabel* title = new QLabel(QStringLiteral("Отчёт по группе"), this);
     title->setObjectName("Title");
     root->addWidget(title);
-    auto* controls = new QHBoxLayout();
+    QHBoxLayout* controls = new QHBoxLayout();
     controls->addWidget(new QLabel(QStringLiteral("Группа:"), this));
     groupBox_ = new QComboBox(this);
     groupBox_->setMinimumWidth(180);
     makeComboSearchable(groupBox_);
     controls->addWidget(groupBox_);
     controls->addStretch();
-    auto* exportButton = new QPushButton(QStringLiteral("Экспорт в Excel"), this);
+    QPushButton* exportButton = new QPushButton(QStringLiteral("Экспорт в Excel"), this);
     exportButton->setObjectName("Primary");
     controls->addWidget(exportButton);
     root->addLayout(controls);
@@ -67,7 +69,7 @@ void ReportPage::refresh() {
 }
 void ReportPage::buildReport() {
     const QString group = comboValue(groupBox_);
-    const GroupReport report = buildGroupReport(database_, group);
+    const GroupReport report = strategy_->generate(database_, group);
     table_->setRowCount(0);
     if (group.isEmpty()) {
         summary_->setText(QStringLiteral("Нет групп"));
@@ -82,7 +84,7 @@ void ReportPage::buildReport() {
             QString::number(entry.stats.excused), QString::number(entry.stats.unexcused),
             QString::number(entry.stats.percent(), 'f', 2) + QStringLiteral(" %")};
         for (int column = 0; column < values.size(); ++column) {
-            auto* item = new QTableWidgetItem(values[column]);
+            QTableWidgetItem* item = new QTableWidgetItem(values[column]);
             item->setTextAlignment(column == 1 ? (Qt::AlignLeft | Qt::AlignVCenter)
                                                : Qt::AlignCenter);
             if (column == 6) {

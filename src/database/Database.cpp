@@ -8,6 +8,7 @@
 #include <QSqlQuery>
 #include <QVariant>
 #include <algorithm>
+#include <functional>
 #include <iterator>
 #include <stdexcept>
 
@@ -58,6 +59,17 @@ const T* findById(const QVector<T>& items, int id) {
 QString trimmed(const QString& text) {
     const QString result = text.trimmed();
     return result.isNull() ? QStringLiteral("") : result;
+}
+template <typename T, typename Binder>
+bool saveRows(QSqlQuery& query, const QString& sql, const QVector<T>& items, Binder bind,
+              const std::function<bool()>& failSql) {
+    if (!query.prepare(sql)) return failSql();
+    for (const T& item : items) {
+        bind(query, item);
+        if (!query.exec()) return failSql();
+        query.finish();
+    }
+    return true;
 }
 bool teacherColumnNotNull(QSqlQuery& query) {
     if (!query.exec(QStringLiteral("PRAGMA table_info(lessons)"))) return false;
@@ -128,7 +140,9 @@ bool Database::load() {
     lessons_.clear();
     attendance_.clear();
     QSqlQuery query(QSqlDatabase::database(kConnection, false));
-    const auto failQuery = [this, &query]() { return fail(query.lastError().text()); };
+    const std::function<bool()> failQuery = [this, &query]() {
+        return fail(query.lastError().text());
+    };
     if (!query.exec(QStringLiteral("SELECT id, full_name, group_number FROM students ORDER BY id")))
         return failQuery();
     while (query.next()) {
@@ -178,7 +192,7 @@ bool Database::persist() {
     if (!database.isOpen()) return fail(QStringLiteral("База данных не открыта."));
     if (!database.transaction()) return fail(database.lastError().text());
     QSqlQuery query(database);
-    const auto failSql = [this, &database, &query]() {
+    const std::function<bool()> failSql = [this, &database, &query]() {
         const QString message = query.lastError().text();
         database.rollback();
         return fail(message);
@@ -187,44 +201,47 @@ bool Database::persist() {
     for (const char* table : tables) {
         if (!query.exec(QStringLiteral("DELETE FROM ") + table)) return failSql();
     }
-    const auto save = [&](const QString& sql, const auto& items, auto bind) -> bool {
-        if (!query.prepare(sql)) return failSql();
-        for (const auto& item : items) {
-            bind(query, item);
-            if (!query.exec()) return failSql();
-            query.finish();
-        }
-        return true;
-    };
-    if (!save(QStringLiteral("INSERT INTO subjects (id, name) VALUES (?, ?)"), subjects_,
-              [](QSqlQuery& q, const Subject& s) { q.addBindValue(s.id); q.addBindValue(s.name); }))
+    if (!saveRows(query, QStringLiteral("INSERT INTO subjects (id, name) VALUES (?, ?)"),
+                  subjects_, [](QSqlQuery& q, const Subject& s) {
+                      q.addBindValue(s.id);
+                      q.addBindValue(s.name);
+                  }, failSql))
         return false;
-    if (!save(QStringLiteral("INSERT INTO teachers (id, full_name, department, position) "
-                             "VALUES (?, ?, ?, ?)"), teachers_,
-              [](QSqlQuery& q, const Teacher& t) {
-                  q.addBindValue(t.id); q.addBindValue(t.fullName);
-                  q.addBindValue(t.department); q.addBindValue(t.position);
-              }))
+    if (!saveRows(query, QStringLiteral("INSERT INTO teachers (id, full_name, department, position) "
+                                        "VALUES (?, ?, ?, ?)"),
+                  teachers_, [](QSqlQuery& q, const Teacher& t) {
+                      q.addBindValue(t.id);
+                      q.addBindValue(t.fullName);
+                      q.addBindValue(t.department);
+                      q.addBindValue(t.position);
+                  }, failSql))
         return false;
-    if (!save(QStringLiteral("INSERT INTO students (id, full_name, group_number) VALUES (?, ?, ?)"),
-              students_, [](QSqlQuery& q, const Student& s) {
-                  q.addBindValue(s.id); q.addBindValue(s.fullName); q.addBindValue(s.group);
-              }))
+    if (!saveRows(query, QStringLiteral("INSERT INTO students (id, full_name, group_number) "
+                                        "VALUES (?, ?, ?)"),
+                  students_, [](QSqlQuery& q, const Student& s) {
+                      q.addBindValue(s.id);
+                      q.addBindValue(s.fullName);
+                      q.addBindValue(s.group);
+                  }, failSql))
         return false;
-    if (!save(QStringLiteral("INSERT INTO lessons (id, date, discipline, topic, type, "
-                             "group_number, teacher_id) VALUES (?, ?, ?, ?, ?, ?, ?)"), lessons_,
-              [](QSqlQuery& q, const Lesson& l) {
-                  q.addBindValue(l.id); q.addBindValue(l.date); q.addBindValue(l.discipline);
-                  q.addBindValue(l.topic); q.addBindValue(toString(l.type));
-                  q.addBindValue(l.group);
-                  q.addBindValue(l.teacherId > 0 ? QVariant(l.teacherId)
-                                                 : QVariant(QMetaType::fromType<int>()));
-              }))
+    if (!saveRows(query, QStringLiteral("INSERT INTO lessons (id, date, discipline, topic, type, "
+                                        "group_number, teacher_id) VALUES (?, ?, ?, ?, ?, ?, ?)"),
+                  lessons_, [](QSqlQuery& q, const Lesson& l) {
+                      q.addBindValue(l.id);
+                      q.addBindValue(l.date);
+                      q.addBindValue(l.discipline);
+                      q.addBindValue(l.topic);
+                      q.addBindValue(toString(l.type));
+                      q.addBindValue(l.group);
+                      q.addBindValue(l.teacherId > 0 ? QVariant(l.teacherId)
+                                                     : QVariant(QMetaType::fromType<int>()));
+                  }, failSql))
         return false;
     if (!query.prepare(QStringLiteral(
             "INSERT INTO attendance (student_id, lesson_id, status) VALUES (?, ?, ?)")))
         return failSql();
-    for (auto it = attendance_.constBegin(); it != attendance_.constEnd(); ++it) {
+    for (QMap<QPair<int, int>, AttendanceStatus>::const_iterator it = attendance_.constBegin();
+         it != attendance_.constEnd(); ++it) {
         query.addBindValue(it.key().first);
         query.addBindValue(it.key().second);
         query.addBindValue(toString(it.value()));
@@ -266,11 +283,14 @@ bool Database::updateStudent(int id, const QString& fullName, const QString& gro
     return persist();
 }
 bool Database::removeStudent(int id) {
-    auto it = std::find_if(students_.begin(), students_.end(),
-                           [id](const Student& student) { return student.id == id; });
+    QVector<Student>::iterator it = std::find_if(students_.begin(), students_.end(),
+                                                 [id](const Student& student) {
+                                                     return student.id == id;
+                                                 });
     if (it == students_.end()) return fail(QStringLiteral("Студент не найден."));
     students_.erase(it);
-    for (auto record = attendance_.begin(); record != attendance_.end();) {
+    for (QMap<QPair<int, int>, AttendanceStatus>::iterator record = attendance_.begin();
+         record != attendance_.end();) {
         record = record.key().first == id ? attendance_.erase(record) : std::next(record);
     }
     return persist();
@@ -389,11 +409,14 @@ bool Database::updateLesson(int id, const QString& date, const QString& discipli
     return persist();
 }
 bool Database::removeLesson(int id) {
-    auto it = std::find_if(lessons_.begin(), lessons_.end(),
-                           [id](const Lesson& lesson) { return lesson.id == id; });
+    QVector<Lesson>::iterator it = std::find_if(lessons_.begin(), lessons_.end(),
+                                                [id](const Lesson& lesson) {
+                                                    return lesson.id == id;
+                                                });
     if (it == lessons_.end()) return fail(QStringLiteral("Занятие не найдено."));
     lessons_.erase(it);
-    for (auto record = attendance_.begin(); record != attendance_.end();) {
+    for (QMap<QPair<int, int>, AttendanceStatus>::iterator record = attendance_.begin();
+         record != attendance_.end();) {
         record = record.key().second == id ? attendance_.erase(record) : std::next(record);
     }
     return persist();

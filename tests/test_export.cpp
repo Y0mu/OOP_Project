@@ -1,27 +1,14 @@
 #include "gui/Xlsx.h"
 
+#include <gtest/gtest.h>
 #include <QApplication>
 #include <QFile>
 #include <QTableWidget>
 #include <QTemporaryDir>
 
-#include <cstdio>
-
 using namespace attendance::gui;
 
-static int failures = 0;
-#define CHECK(condition)                                                     \
-    do {                                                                     \
-        if (!(condition)) {                                                  \
-            std::printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #condition); \
-            ++failures;                                                      \
-        }                                                                    \
-    } while (false)
-
-int main(int argc, char* argv[]) {
-    qputenv("QT_QPA_PLATFORM", "offscreen");
-    QApplication application(argc, argv);
-
+TEST(ExportTest, SavesXlsxPackage) {
     QTableWidget table(2, 3);
     table.setHorizontalHeaderLabels({QStringLiteral("№"), QStringLiteral("ФИО"),
                                      QStringLiteral("Посещаемость")});
@@ -34,22 +21,26 @@ int main(int argc, char* argv[]) {
     table.setColumnWidth(1, 150);
 
     QTemporaryDir dir;
-    CHECK(dir.isValid());
+    ASSERT_TRUE(dir.isValid());
     const QString path = dir.filePath(QStringLiteral("report.xlsx"));
-    CHECK(saveTableXlsx(&table, path));
+    ASSERT_TRUE(saveTableXlsx(&table, path));
     QFile file(path);
-    CHECK(file.open(QIODevice::ReadOnly));
+    ASSERT_TRUE(file.open(QIODevice::ReadOnly));
     const QByteArray data = file.readAll();
-    CHECK(data.startsWith("PK\x03\x04"));
-    CHECK(data.contains("xl/worksheets/sheet1.xml"));
-    CHECK(data.contains("xl/workbook.xml"));
-    CHECK(data.contains("[Content_Types].xml"));
-    CHECK(data.contains("Иванов Иван"));
-    CHECK(data.contains("Петров &lt;Пётр&gt; &amp; Ко"));
-    CHECK(data.contains("<c r=\"A2\"><v>1</v></c>"));
-    CHECK(!saveTableXlsx(&table, dir.filePath(QStringLiteral("missing/report.xlsx"))));
-    CHECK(!saveTableXlsx(nullptr, path));
+    EXPECT_TRUE(data.startsWith("PK\x03\x04"));
+    EXPECT_TRUE(data.contains("xl/worksheets/sheet1.xml"));
+    EXPECT_TRUE(data.contains("xl/workbook.xml"));
+    EXPECT_TRUE(data.contains("[Content_Types].xml"));
+    EXPECT_TRUE(data.contains("Иванов Иван"));
+    EXPECT_TRUE(data.contains("Петров &lt;Пётр&gt; &amp; Ко"));
+    EXPECT_TRUE(data.contains("<c r=\"A2\"><v>1</v></c>"));
+    EXPECT_FALSE(saveTableXlsx(&table, dir.filePath(QStringLiteral("missing/report.xlsx"))));
+    EXPECT_FALSE(saveTableXlsx(nullptr, path));
+}
 
-    if (failures == 0) std::printf("test_export: OK\n");
-    return failures == 0 ? 0 : 1;
+int main(int argc, char** argv) {
+    qputenv("QT_QPA_PLATFORM", "offscreen");
+    QApplication application(argc, argv);
+    ::testing::InitGoogleTest(&argc, argv);
+    return RUN_ALL_TESTS();
 }
