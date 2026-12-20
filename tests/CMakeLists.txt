@@ -1,3 +1,5 @@
+# Вспомогательная функция: создаёт тестовый исполняемый файл
+# и подключает к нему библиотеку ядра и GoogleTest.
 function(add_attendance_test name)
     add_executable(${name} ${ARGN})
     target_link_libraries(${name} PRIVATE attendance_core GTest::gtest)
@@ -7,7 +9,8 @@ endfunction()
 add_attendance_test(test_core test_core.cpp)
 add_attendance_test(test_database test_database.cpp)
 
-# test_export создаёт QTableWidget, поэтому нужен QApplication со своим main().
+# test_export создаёт QTableWidget, поэтому ему нужен QApplication со своим main()
+# и исходник Xlsx.cpp наравне с GUI.
 add_executable(test_export
     test_export.cpp
     ${PROJECT_SOURCE_DIR}/src/gui/Xlsx.cpp

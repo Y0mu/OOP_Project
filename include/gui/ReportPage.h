@@ -4,6 +4,7 @@
 #include "report/GroupReport.h"
 
 #include <QWidget>
+
 #include <memory>
 
 class QComboBox;
@@ -12,10 +13,12 @@ class QTableWidget;
 
 namespace attendance::gui {
 
-/// @brief Единственный отчёт: посещаемость всех студентов выбранной группы.
+// Страница отчёта: выбираем группу и видим посещаемость всех её студентов.
 class ReportPage : public QWidget {
 public:
     explicit ReportPage(Database& database, QWidget* parent = nullptr);
+
+    // Перечитать список групп и заново построить отчёт.
     void refresh();
 
 private:
@@ -23,7 +26,11 @@ private:
     void exportXlsx();
 
     Database& database_;
+
+    // Стратегия хранится через указатель на интерфейс, поэтому сюда можно
+    // подставить любую реализацию IReportStrategy.
     std::unique_ptr<IReportStrategy> strategy_;
+
     QComboBox* groupBox_ = nullptr;
     QLabel* summary_ = nullptr;
     QTableWidget* table_ = nullptr;

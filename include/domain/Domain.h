@@ -1,67 +1,58 @@
-/**
- * \file Domain.h
- * \brief Доменные модели и перечисления предметной области.
- *
- * Здесь описаны базовые типы: Person, Student, Teacher, Subject, Lesson,
- * а также перечисления LessonType и AttendanceStatus.
- */
 #pragma once
 
 #include <QString>
 
 namespace attendance {
 
-/// \brief Тип учебного занятия.
+// Тип учебного занятия: лекция, семинар или лабораторная работа.
 enum class LessonType { Lecture, Seminar, Laboratory };
 
-/// \brief Статус посещаемости студента на занятии.
+// Статус студента на занятии.
 enum class AttendanceStatus { Present, AbsentExcused, AbsentUnexcused };
 
-/// \brief Переводит тип занятия в строку для хранения в базе данных.
+// Строка для хранения типа занятия в базе данных.
 QString toString(LessonType type);
-/// \brief Разбирает тип занятия из строки.
-/// \throw std::invalid_argument Если строка неизвестна.
+// Разбор строки из базы. Если строка непонятная, бросает std::invalid_argument.
 LessonType lessonTypeFromString(const QString& value);
-/// \brief Переводит тип занятия в русское название для интерфейса.
+// Русское название типа занятия для интерфейса.
 QString toRussian(LessonType type);
 
-/// \brief Переводит статус посещаемости в строку для хранения в базе данных.
+// Строка для хранения статуса посещаемости в базе данных.
 QString toString(AttendanceStatus status);
-/// \brief Разбирает статус посещаемости из строки.
-/// \throw std::invalid_argument Если строка неизвестна.
+// Разбор строки из базы. Если строка непонятная, бросает std::invalid_argument.
 AttendanceStatus attendanceStatusFromString(const QString& value);
-/// \brief Переводит статус посещаемости в русский текст для интерфейса.
+// Русское название статуса для интерфейса.
 QString toRussian(AttendanceStatus status);
 
-/// \brief Человек: общие поля студентов и преподавателей.
+// Общие поля человека: у студента и преподавателя они одинаковые.
 struct Person {
     int id = 0;
     QString fullName;
 };
 
-/// \brief Студент учебной группы (наследник Person).
+// Студент — это человек плюс номер группы.
 struct Student : Person {
     QString group;
 };
 
-/// \brief Преподаватель (наследник Person).
+// Преподаватель — это человек плюс кафедра и должность.
 struct Teacher : Person {
     QString department;
     QString position;
 };
 
-/// \brief Учебный предмет.
+// Учебный предмет.
 struct Subject {
     int id = 0;
     QString name;
 };
 
-/// \brief Учебное занятие.
+// Одно занятие группы.
 struct Lesson {
     int id = 0;
-    QString date;         ///< Дата в формате YYYY-MM-DD.
-    QString discipline;   ///< Название предмета.
-    QString topic;
+    QString date;        // Дата в формате YYYY-MM-DD.
+    QString discipline;  // Название предмета.
+    QString topic;       // Тема занятия.
     LessonType type = LessonType::Lecture;
     QString group;
     int teacherId = 0;

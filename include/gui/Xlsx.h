@@ -7,11 +7,11 @@ class QWidget;
 
 namespace attendance::gui {
 
-/// @brief Сохраняет таблицу в файл Excel (.xlsx).
-/// @return true, если файл записан.
+// Сохранить таблицу в файл Excel (.xlsx).
+// Возвращает true, если файл удалось записать.
 bool saveTableXlsx(const QTableWidget* table, const QString& path);
 
-/// @brief Спрашивает путь и сохраняет таблицу в .xlsx.
+// Спросить у пользователя путь и сохранить таблицу в .xlsx.
 void exportTableXlsx(QWidget* parent, const QTableWidget* table, const QString& fileName);
 
 } // namespace attendance::gui

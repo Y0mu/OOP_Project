@@ -2,15 +2,15 @@
 
 #include <QString>
 
-/// @brief Плоское оформление интерфейса без градиентов.
 namespace attendance::gui::theme {
 
-inline const char* present() { return "#3FA34D"; }
-inline const char* absentExcused() { return "#D99A00"; }
-inline const char* absentUnexcused() { return "#D64545"; }
-inline const char* notMarked() { return "#FFFFFF"; }
+// Цвета клеток журнала посещаемости.
+inline const char* present() { return "#3FA34D"; }           // зелёный — присутствовал
+inline const char* absentExcused() { return "#D99A00"; }     // оранжевый — уважительная причина
+inline const char* absentUnexcused() { return "#D64545"; }   // красный — неуважительная причина
+inline const char* notMarked() { return "#FFFFFF"; }         // белый — отметки нет
 
-/// @brief Таблица стилей приложения.
+// Общая таблица стилей приложения. Оформление плоское, без градиентов.
 inline QString styleSheet() {
     return QStringLiteral(R"qss(
 * { font-family: "Segoe UI"; }

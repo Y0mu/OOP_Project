@@ -1,30 +1,27 @@
-/**
- * \file GroupReport.h
- * \brief Отчёт по группе и паттерн «Стратегия» для построения отчётов.
- */
 #pragma once
 
 #include "database/Database.h"
 
 namespace attendance {
 
-/// \brief Итоги посещаемости студента за занятия группы.
+// Итоги посещаемости одного студента за занятия группы.
 struct AttendanceStats {
-    int lessons = 0;
-    int present = 0;
-    int excused = 0;
-    int unexcused = 0;
-    /// @return Посещаемость в процентах (присутствия / всего занятий).
+    int lessons = 0;    // Сколько всего занятий было у группы.
+    int present = 0;    // Сколько раз студент присутствовал.
+    int excused = 0;    // Пропуски по уважительной причине.
+    int unexcused = 0;  // Пропуски по неуважительной причине.
+
+    // Посещаемость в процентах: присутствия делим на все занятия.
     double percent() const;
 };
 
-/// @brief Строка отчёта: студент и его итоги.
+// Одна строка отчёта: студент и его итоги.
 struct GroupReportRow {
     Student student;
     AttendanceStats stats;
 };
 
-/// @brief Отчёт по группе: посещаемость всех её студентов.
+// Отчёт по группе: её занятия, строки студентов и общий итог.
 struct GroupReport {
     QString group;
     QVector<Lesson> lessons;
@@ -32,21 +29,19 @@ struct GroupReport {
     AttendanceStats total;
 };
 
-/// @brief Строит отчёт по группе; занятие без отметки — неуважительный пропуск.
+// Строит отчёт по группе. Занятие без отметки — неуважительный пропуск.
 GroupReport buildGroupReport(const Database& database, const QString& group);
 
-/// \brief Интерфейс стратегии построения отчёта (паттерн «Стратегия»).
+// Интерфейс стратегии: так можно будет добавить другие виды отчётов.
 class IReportStrategy {
 public:
     virtual ~IReportStrategy() = default;
-    /// \brief Строит отчёт по группе.
-    /// \param database Хранилище данных.
-    /// \param group Номер группы.
-    /// \return Готовый отчёт.
+
+    // Построить отчёт по группе. Что именно считать — решает наследник.
     virtual GroupReport generate(const Database& database, const QString& group) const = 0;
 };
 
-/// \brief Стратегия отчёта: посещаемость всех студентов группы.
+// Стратегия единственного отчёта: посещаемость всех студентов группы.
 class GroupReportStrategy : public IReportStrategy {
 public:
     GroupReport generate(const Database& database, const QString& group) const override;

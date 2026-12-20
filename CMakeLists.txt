@@ -9,8 +9,8 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 include(CTest)
 enable_testing()
 
-# find_program instead of find_package(Doxygen): Doxygen on Windows fails on
-# non-ASCII project paths when invoked by FindDoxygen at configure time.
+# Ищем Doxygen через find_program, а не find_package(Doxygen):
+# на Windows Doxygen не работает, если в пути проекта есть русские буквы.
 find_program(DOXYGEN_EXECUTABLE NAMES doxygen
     HINTS "D:/msys64/mingw64/bin" "C:/msys64/mingw64/bin"
 )
@@ -24,7 +24,7 @@ if(DOXYGEN_EXECUTABLE)
     )
 endif()
 
-# Hint for CMake if Qt is in the default MSYS2 folder.
+# Подсказка CMake, если Qt установлен в стандартную папку MSYS2.
 if(NOT DEFINED CMAKE_PREFIX_PATH AND EXISTS "C:/msys64/mingw64/lib/cmake/Qt6")
     set(CMAKE_PREFIX_PATH "C:/msys64/mingw64")
 endif()
@@ -94,9 +94,9 @@ if(BUILD_TESTING)
     add_subdirectory(tests)
 endif()
 
-# Copy Qt DLLs next to the exe.
+# Копируем DLL Qt рядом с exe, чтобы программа запускалась без MSYS2.
 find_program(WINDEPLOYQT_EXECUTABLE windeployqt HINTS ${Qt6_DIR}/../../../bin)
-# windeployqt does not copy the MinGW compiler runtime, so bundle it too.
+# windeployqt не копирует runtime MinGW, поэтому копируем его сами.
 set(MINGW_RUNTIME_COMMANDS)
 if(MINGW)
     get_filename_component(MINGW_RUNTIME_DIR "${CMAKE_CXX_COMPILER}" DIRECTORY)

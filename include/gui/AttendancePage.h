@@ -13,14 +13,18 @@ class QTableWidget;
 
 namespace attendance::gui {
 
-/// @brief Журнал посещаемости: студенты выбранной группы против занятий.
+// Журнал посещаемости: строки — студенты группы, столбцы — занятия.
 class AttendancePage : public QWidget {
 public:
     explicit AttendancePage(Database& database, QWidget* parent = nullptr);
+
+    // Перечитать данные и перерисовать страницу.
     void refresh();
-    /// @brief Переключает журнал на указанную группу и сбрасывает фильтр предмета.
+
+    // Показать журнал указанной группы и сбросить фильтр по предмету.
     void showGroup(const QString& group);
 
+    // Что сделать при нажатии «Создать занятие». Это действие задаёт MainWindow.
     std::function<void()> onCreateLesson;
 
 private:

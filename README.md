@@ -72,6 +72,41 @@ $env:PATH = "D:\msys64\mingw64\bin;$env:PATH"
 ctest --test-dir build-gui --output-on-failure
 ```
 
+### Покрытие тестами
+
+Измерено `gcov` (сборка Debug с `--coverage`, запуск всех тестов):
+
+| Файл | Покрытие строк |
+|---|---|
+| `src/database/Database.cpp` | 87.19 % (354 из 406 строк) |
+| `src/domain/Domain.cpp` | 87.88 % (29 из 33) |
+| `src/report/GroupReport.cpp` | 91.43 % (32 из 35) |
+| `src/gui/Xlsx.cpp` | 88.33 % (106 из 120) |
+
+**Итого по тестируемым модулям (ядро + экспорт): 521 из 594 исполняемых строк ≈ 87.7 %.**
+
+Покрытие ветвлений: `Database.cpp` — 48.02 % (412 из 860), `Domain.cpp` — 71.00 %,
+`GroupReport.cpp` — 67.39 %, `Xlsx.cpp` — 54.74 %.
+
+GUI-файлы (`MainWindow.cpp`, `AttendancePage.cpp`, `CrudPage.cpp`, `ReportPage.cpp`,
+`Forms.cpp`, `main.cpp` — около 790 строк) автотестами не покрываются: тесты работают
+без дисплея и не создают виджеты, интерфейс проверяется вручную. С учётом всего
+`src/` (1513 строк) общее покрытие — около 34 %.
+
+Чтобы повторить замер:
+
+```powershell
+$env:PATH = "D:\msys64\mingw64\bin;$env:PATH"
+cmake -S . -B build-cov -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCMAKE_PREFIX_PATH="D:/msys64/mingw64" -DCMAKE_CXX_FLAGS="--coverage -O0" -DCMAKE_EXE_LINKER_FLAGS="--coverage"
+cmake --build build-cov
+build-cov\tests\test_core.exe
+build-cov\tests\test_database.exe
+build-cov\tests\test_export.exe
+```
+
+Затем к файлам `.gcda` в `build-cov` применить `gcov -b` (на Windows с путём с
+кириллицей задать `GCOV_PREFIX` на ASCII-каталог).
+
 ## Документация (Doxygen)
 
 ```powershell

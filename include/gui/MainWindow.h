@@ -16,18 +16,25 @@ class AttendancePage;
 class CrudPage;
 class ReportPage;
 
-/// @brief Главное окно: боковое меню и страницы разделов.
+// Главное окно: боковое меню слева и страницы разделов справа.
 class MainWindow : public QMainWindow {
 public:
     explicit MainWindow(Database& database, QWidget* parent = nullptr);
 
-    /// @brief Обновляет все страницы по данным базы.
+    // Обновить все страницы по данным базы.
     void refreshAll();
 
 private:
+    // Подключить действия кнопок справочников к методам базы.
     void connectCrudPages();
+
+    // Добавить занятие. fromAttendance = true, если нажали кнопку в журнале.
     void addLesson(bool fromAttendance);
+
+    // Общая реакция на результат операции базы: успех — обновить всё, ошибка — показать её.
     void apply(bool ok);
+
+    // Спросить у пользователя подтверждение (Да / Нет).
     bool confirm(const QString& text);
 
     Database& database_;

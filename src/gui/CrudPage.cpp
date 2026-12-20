@@ -14,26 +14,33 @@ CrudPage::CrudPage(const QString& title, const QStringList& columns, QWidget* pa
     : QWidget(parent) {
     setObjectName("Page");
     setWindowTitle(title);
+
     QVBoxLayout* root = new QVBoxLayout(this);
     root->setContentsMargins(24, 20, 24, 20);
     root->setSpacing(12);
+
     QLabel* titleLabel = new QLabel(title, this);
     titleLabel->setObjectName("Title");
     root->addWidget(titleLabel);
 
+    // Кнопки управления справочником.
     QHBoxLayout* toolbar = new QHBoxLayout();
+
     QPushButton* addButton = new QPushButton(QStringLiteral("Добавить"), this);
     addButton->setObjectName("Primary");
     QPushButton* editButton = new QPushButton(QStringLiteral("Изменить"), this);
     QPushButton* removeButton = new QPushButton(QStringLiteral("Удалить"), this);
+
     toolbar->addWidget(addButton);
     toolbar->addWidget(editButton);
     toolbar->addWidget(removeButton);
     toolbar->addStretch();
+
     countLabel_ = new QLabel(this);
     toolbar->addWidget(countLabel_);
     root->addLayout(toolbar);
 
+    // Таблица с данными справочника.
     table_ = new QTableWidget(this);
     table_->setColumnCount(columns.size());
     table_->setHorizontalHeaderLabels(columns);
@@ -48,6 +55,8 @@ CrudPage::CrudPage(const QString& title, const QStringList& columns, QWidget* pa
     table_->setAlternatingRowColors(true);
     root->addWidget(table_, 1);
 
+    // Для «Изменить» и «Удалить» сначала нужно выбрать строку.
+    // Эта функция проверяет выбор и передаёт id выбранной записи нужному действию.
     const std::function<void(const std::function<void(int)>&)> request =
         [this](const std::function<void(int)>& action) {
             if (selectedId() <= 0) {
@@ -57,6 +66,8 @@ CrudPage::CrudPage(const QString& title, const QStringList& columns, QWidget* pa
             }
             if (action) action(selectedId());
         };
+
+    // Кнопки не знают про базу: они просто вызывают колбэки, которые задал MainWindow.
     connect(addButton, &QPushButton::clicked, this, [this]() {
         if (onAdd) onAdd();
     });
@@ -70,6 +81,7 @@ CrudPage::CrudPage(const QString& title, const QStringList& columns, QWidget* pa
 
 void CrudPage::setRows(const QVector<QStringList>& rows, const QVector<int>& ids) {
     ids_ = ids;
+
     table_->setRowCount(rows.size());
     for (int row = 0; row < rows.size(); ++row) {
         for (int column = 0; column < table_->columnCount(); ++column) {
@@ -79,12 +91,14 @@ void CrudPage::setRows(const QVector<QStringList>& rows, const QVector<int>& ids
             table_->setItem(row, column, item);
         }
     }
+
     countLabel_->setText(QStringLiteral("Всего: %1").arg(rows.size()));
 }
 
 int CrudPage::selectedId() const {
     const int row = table_->currentRow();
-    return row >= 0 && row < ids_.size() ? ids_[row] : 0;
+    if (row < 0 || row >= ids_.size()) return 0;
+    return ids_[row];
 }
 
 } // namespace attendance::gui
