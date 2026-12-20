@@ -1,0 +1,28 @@
+/**
+\mainpage Система учёта посещаемости учебных занятий
+
+Курсовая работа по дисциплине «Основы объектно-ориентированного программирования».
+
+Графическое приложение на C++17 (Qt 6 Widgets, SQLite): студенты, преподаватели,
+предметы, занятия, журнал посещаемости и отчёт по группе с выгрузкой в Excel.
+
+\section uml_diagram UML-диаграмма классов
+
+Диаграмма автоматически строится Doxygen через Graphviz из файла
+`docs/AttendanceSystemClasses.dot` и вставляется на эту страницу.
+
+\dotfile AttendanceSystemClasses.dot "UML-диаграмма классов" width=1600
+
+\section structure Структура
+
+- `include/domain`, `src/domain` — доменные классы: `Person` → `Student`, `Teacher`,
+  `Subject`, `Lesson`, перечисления `LessonType` и `AttendanceStatus`.
+- `include/database`, `src/database` — `Database` (Singleton): данные в памяти и
+  сохранение в SQLite после каждого изменения.
+- `include/report`, `src/report` — построение отчёта по группе (`buildGroupReport`).
+- `include/gui`, `src/gui` — интерфейс: `MainWindow`, страницы `AttendancePage`,
+  `CrudPage`, `ReportPage`, форма `runForm`, поиск в списках `ComboSearch` и экспорт
+  в Excel `Xlsx`.
+
+Подробное описание проекта — на странице README.
+*/

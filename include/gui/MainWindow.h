@@ -3,58 +3,42 @@
 #include <QMainWindow>
 #include <QVector>
 
-#include <functional>
-
-class QLabel;
-class QStackedWidget;
 class QPushButton;
-class QFrame;
-class QCloseEvent;
+class QStackedWidget;
 
 namespace attendance {
-class DatabaseManager;
+class Database;
 }
 
 namespace attendance::gui {
 
 class AttendancePage;
-class StudentsPage;
-class TeachersPage;
-class LessonsPage;
-class ReportsPage;
-/// @brief Главное окно: боковая панель, стек страниц и счётчики.
-class MainWindow final : public QMainWindow {
-    Q_OBJECT
+class CrudPage;
+class ReportPage;
 
+/// @brief Главное окно: боковое меню и страницы разделов.
+class MainWindow : public QMainWindow {
 public:
-    /// @brief Создаёт главное окно для базы данных.
-    /// @param database Источник данных для всех страниц.
-    /// @param parent Родительский виджет Qt.
-    explicit MainWindow(DatabaseManager& database, QWidget* parent = nullptr);
+    explicit MainWindow(Database& database, QWidget* parent = nullptr);
 
-    /// @brief Сохраняет снимок каждой страницы и закрывает приложение.
-    ///
-    /// Используется для автоматической проверки интерфейса и скриншотов README.
-    /// @param directory Каталог для PNG-файлов.
-    void captureScreens(const QString& directory);
-
-protected:
-    void closeEvent(QCloseEvent* event) override;
+    /// @brief Обновляет все страницы по данным базы.
+    void refreshAll();
 
 private:
-    void buildSidebar();
-    void buildPages();
-    void switchTo(int index);
-    void updateCounters();
+    void connectCrudPages();
+    void addLesson(bool fromAttendance);
+    void apply(bool ok);
+    bool confirm(const QString& text);
 
-    DatabaseManager& database_;
-
-    QFrame* sidebar_ = nullptr;
+    Database& database_;
     QStackedWidget* stack_ = nullptr;
-    ReportsPage* reportsPage_ = nullptr;
-    AttendancePage* attendancePage_ = nullptr;
+    AttendancePage* attendance_ = nullptr;
+    CrudPage* studentsPage_ = nullptr;
+    CrudPage* teachersPage_ = nullptr;
+    CrudPage* subjectsPage_ = nullptr;
+    CrudPage* lessonsPage_ = nullptr;
+    ReportPage* report_ = nullptr;
     QVector<QPushButton*> navButtons_;
-    QVector<std::function<void()>> refreshers_;
 };
 
 } // namespace attendance::gui

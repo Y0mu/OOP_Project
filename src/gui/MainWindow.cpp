@@ -1,236 +1,247 @@
 #include "gui/MainWindow.h"
-
-#include "database/DatabaseManager.h"
-#include "gui/AttendanceDialogs.h"
+#include "database/Database.h"
 #include "gui/AttendancePage.h"
-#include "gui/LessonsPage.h"
-#include "gui/ReportsPage.h"
-#include "gui/StudentsPage.h"
-#include "gui/SubjectsPage.h"
-#include "gui/TeachersPage.h"
-#include "gui/Theme.h"
-#include "gui/Widgets.h"
-
-#include <QApplication>
-#include <QButtonGroup>
-#include <QCloseEvent>
-#include <QCoreApplication>
-#include <QDir>
+#include "gui/CrudPage.h"
+#include "gui/Forms.h"
+#include "gui/ReportPage.h"
+#include <QDate>
 #include <QFrame>
 #include <QHBoxLayout>
-#include <QLabel>
+#include <QMessageBox>
 #include <QPushButton>
 #include <QStackedWidget>
 #include <QVBoxLayout>
 
 namespace attendance::gui {
-
-MainWindow::MainWindow(DatabaseManager& database, QWidget* parent)
+namespace {
+QVector<FormField> studentFields(const Student* s) {
+    return {{QStringLiteral("ФИО"), s ? s->fullName : QString(), {}, {}},
+            {QStringLiteral("Группа"), s ? s->group : QString(), {}, {}}};
+}
+QVector<FormField> teacherFields(const Teacher* t) {
+    return {{QStringLiteral("ФИО"), t ? t->fullName : QString(), {}, {}},
+            {QStringLiteral("Кафедра"), t ? t->department : QString(), {}, {}},
+            {QStringLiteral("Должность"), t ? t->position : QString(), {}, {}}};
+}
+QVector<FormField> lessonFields(const Database& db, const Lesson* l) {
+    QStringList subjectNames, groupNames = db.groups(), teacherNames, teacherIds;
+    for (const Subject& s : db.subjects()) subjectNames.append(s.name);
+    for (const Teacher& t : db.teachers()) {
+        teacherNames.append(t.fullName);
+        teacherIds.append(QString::number(t.id));
+    }
+    if (l != nullptr && l->teacherId == 0) {
+        teacherNames.prepend(QStringLiteral("— не назначен"));
+        teacherIds.prepend(QStringLiteral("0"));
+    }
+    return {
+        {QStringLiteral("Дата"),
+         l ? l->date : QDate::currentDate().toString(QStringLiteral("yyyy-MM-dd")), {}, {}},
+        {QStringLiteral("Предмет"), l ? l->discipline : QString(), subjectNames, subjectNames},
+        {QStringLiteral("Тема"), l ? l->topic : QString(), {}, {}},
+        {QStringLiteral("Тип"), l ? toString(l->type) : QStringLiteral("lecture"),
+         {QStringLiteral("Лекция"), QStringLiteral("Семинар"), QStringLiteral("Лабораторная")},
+         {QStringLiteral("lecture"), QStringLiteral("seminar"), QStringLiteral("laboratory")}},
+        {QStringLiteral("Группа"), l ? l->group : QString(), groupNames, groupNames},
+        {QStringLiteral("Преподаватель"),
+         l ? QString::number(l->teacherId)
+           : (teacherIds.isEmpty() ? QString() : teacherIds.first()),
+         teacherNames, teacherIds}};
+}
+} // namespace
+MainWindow::MainWindow(Database& database, QWidget* parent)
     : QMainWindow(parent), database_(database) {
     setWindowTitle(QStringLiteral("Учёт посещаемости учебных занятий"));
-    setMinimumSize(1100, 720);
-    resize(1360, 860);
-
+    setMinimumSize(960, 600);
+    resize(1200, 760);
     auto* central = new QWidget(this);
     auto* layout = new QHBoxLayout(central);
     layout->setContentsMargins(0, 0, 0, 0);
     layout->setSpacing(0);
-
-    buildSidebar();
-    layout->addWidget(sidebar_);
-
+    auto* sidebar = new QFrame(central);
+    sidebar->setFixedWidth(210);
+    sidebar->setStyleSheet(QStringLiteral(
+        "QFrame { background: #FFFFFF; border-right: 1px solid #CBD2D8; }"));
+    auto* sidebarLayout = new QVBoxLayout(sidebar);
+    sidebarLayout->setContentsMargins(0, 10, 0, 10);
+    sidebarLayout->setSpacing(0);
+    layout->addWidget(sidebar);
     stack_ = new QStackedWidget(central);
     layout->addWidget(stack_, 1);
-
-    buildPages();
     setCentralWidget(central);
-
-    switchTo(0);
-
-    // Last chance to write pending changes when the app quits.
-    connect(qApp, &QCoreApplication::aboutToQuit, this, [this]() {
-        if (attendancePage_ != nullptr) {
-            attendancePage_->flushSaves();
-        }
-    });
-}
-
-void MainWindow::buildSidebar() {
-    auto* sidebar = new QFrame(this);
-    sidebar->setObjectName("Sidebar");
-    sidebar->setFixedWidth(248);
-    sidebar->setFrameShape(QFrame::NoFrame);
-    sidebar_ = sidebar;
-
-    auto* layout = new QVBoxLayout(sidebar);
-    layout->setContentsMargins(0, 22, 0, 18);
-    layout->setSpacing(4);
-
-    auto* appTitle = new QLabel(QStringLiteral("Отметка посещаемости"), sidebar);
-    appTitle->setObjectName("AppTitle");
-    appTitle->setContentsMargins(18, 0, 18, 0);
-    layout->addWidget(appTitle);
-    layout->addSpacing(18);
-
-    const QVector<QString> titlesList = {
-        QStringLiteral("Посещаемость занятий"),
-        QStringLiteral("Студенты"),
-        QStringLiteral("Преподаватели"),
-        QStringLiteral("Предметы"),
+    attendance_ = new AttendancePage(database_, this);
+    studentsPage_ = new CrudPage(QStringLiteral("Студенты"),
+                                 {QStringLiteral("№"), QStringLiteral("ФИО"),
+                                  QStringLiteral("Группа")}, this);
+    teachersPage_ = new CrudPage(QStringLiteral("Преподаватели"),
+                                 {QStringLiteral("№"), QStringLiteral("ФИО"),
+                                  QStringLiteral("Кафедра"), QStringLiteral("Должность")}, this);
+    subjectsPage_ = new CrudPage(QStringLiteral("Предметы"),
+                                 {QStringLiteral("№"), QStringLiteral("Название")}, this);
+    lessonsPage_ = new CrudPage(
         QStringLiteral("Занятия"),
-        QStringLiteral("Отчёты")};
-
-    auto* group = new QButtonGroup(sidebar);
-    group->setExclusive(true);
-
-    for (int index = 0; index < titlesList.size(); ++index) {
-        auto* button = new QPushButton(titlesList[index], sidebar);
-        button->setObjectName("NavButton");
-        button->setCheckable(true);
-        button->setCursor(Qt::PointingHandCursor);
-        button->setMinimumHeight(40);
-        group->addButton(button, index);
-        navButtons_.append(button);
-        layout->addWidget(button);
-
-        connect(button, &QPushButton::clicked, this,
-                [this, index]() { switchTo(index); });
+        {QStringLiteral("№"), QStringLiteral("Дата"), QStringLiteral("Предмет"),
+         QStringLiteral("Тема"), QStringLiteral("Тип"), QStringLiteral("Группа"),
+         QStringLiteral("Преподаватель")}, this);
+    report_ = new ReportPage(database_, this);
+    for (QWidget* page : {static_cast<QWidget*>(attendance_), static_cast<QWidget*>(studentsPage_),
+                          static_cast<QWidget*>(teachersPage_), static_cast<QWidget*>(subjectsPage_),
+                          static_cast<QWidget*>(lessonsPage_), static_cast<QWidget*>(report_)}) {
+        stack_->addWidget(page);
     }
-
-    layout->addStretch();
-}
-
-void MainWindow::buildPages() {
-    auto* attendancePage = new AttendancePage(database_, this);
-    attendancePage_ = attendancePage;
-    auto* studentsPage = new StudentsPage(database_, this);
-    auto* teachersPage = new TeachersPage(database_, this);
-    auto* subjectsPage = new SubjectsPage(database_, this);
-    auto* lessonsPage = new LessonsPage(database_, this);
-    auto* reportsPage = new ReportsPage(database_, this);
-    reportsPage_ = reportsPage;
-
-    stack_->addWidget(attendancePage);
-    stack_->addWidget(studentsPage);
-    stack_->addWidget(teachersPage);
-    stack_->addWidget(subjectsPage);
-    stack_->addWidget(lessonsPage);
-    stack_->addWidget(reportsPage);
-
-    refreshers_ = {
-        [attendancePage]() { attendancePage->refresh(); },
-        [studentsPage]() { studentsPage->refresh(); },
-        [teachersPage]() { teachersPage->refresh(); },
-        [subjectsPage]() { subjectsPage->refresh(); },
-        [lessonsPage]() { lessonsPage->refresh(); },
-        [reportsPage]() { reportsPage->refresh(); }};
-
-    // Any change updates the sidebar counters.
-    // Other pages reload when opened,
-    // so the UI does not jump while marking.
-    connect(attendancePage, &AttendancePage::dataChanged, this,
-            &MainWindow::updateCounters);
-    connect(studentsPage, &StudentsPage::dataChanged, this,
-            &MainWindow::updateCounters);
-    connect(teachersPage, &TeachersPage::dataChanged, this,
-            &MainWindow::updateCounters);
-    connect(subjectsPage, &SubjectsPage::dataChanged, this,
-            &MainWindow::updateCounters);
-    connect(lessonsPage, &LessonsPage::dataChanged, this,
-            &MainWindow::updateCounters);
-
-    updateCounters();
-}
-
-void MainWindow::switchTo(int index) {
-    if (index < 0 || index >= refreshers_.size()) {
-        return;
-    }
-
-    // Save pending attendance changes before showing another page.
-    if (attendancePage_ != nullptr) {
-        attendancePage_->flushSaves();
-    }
-
-    // Do not rebuild the page that is already visible.
-    if (stack_->currentIndex() != index) {
-        refreshers_[index]();
-        stack_->setCurrentIndex(index);
-    }
-
-    if (index < navButtons_.size()) {
-        navButtons_[index]->setChecked(true);
-    }
-}
-
-void MainWindow::closeEvent(QCloseEvent* event) {
-    if (attendancePage_ != nullptr) {
-        attendancePage_->flushSaves();
-    }
-    QMainWindow::closeEvent(event);
-}
-
-void MainWindow::updateCounters() {
-    if (navButtons_.size() < 6) {
-        return;
-    }
-
-    navButtons_[1]->setText(
-        QStringLiteral("Студенты  ·  %1").arg(database_.studentCount()));
-    navButtons_[2]->setText(
-        QStringLiteral("Преподаватели  ·  %1").arg(database_.teacherCount()));
-    navButtons_[3]->setText(
-        QStringLiteral("Предметы  ·  %1").arg(database_.subjectCount()));
-    navButtons_[4]->setText(
-        QStringLiteral("Занятия  ·  %1").arg(database_.lessonCount()));
-}
-
-void MainWindow::captureScreens(const QString& directory) {
-    QDir().mkpath(directory);
-
-    const QStringList names = {QStringLiteral("01_attendance"),
-                               QStringLiteral("02_students"),
-                               QStringLiteral("03_teachers"),
-                               QStringLiteral("04_subjects"),
-                               QStringLiteral("05_lessons")};
-
+    const QStringList names{QStringLiteral("Посещаемость"), QStringLiteral("Студенты"),
+                            QStringLiteral("Преподаватели"), QStringLiteral("Предметы"),
+                            QStringLiteral("Занятия"), QStringLiteral("Отчёт")};
     for (int index = 0; index < names.size(); ++index) {
-        switchTo(index);
-        QApplication::processEvents();
-        QApplication::processEvents();
-        grab().save(QStringLiteral("%1/%2.png").arg(directory, names[index]));
+        auto* button = new QPushButton(names[index], sidebar);
+        button->setObjectName("Nav");
+        button->setCheckable(true);
+        sidebarLayout->addWidget(button);
+        connect(button, &QPushButton::clicked, this, [this, index]() {
+            refreshAll();
+            stack_->setCurrentIndex(index);
+            for (int other = 0; other < navButtons_.size(); ++other)
+                navButtons_[other]->setChecked(other == index);
+        });
+        navButtons_.append(button);
     }
-
-    // Extra report tabs.
-    if (reportsPage_ != nullptr) {
-        switchTo(5);
-        const QStringList reportTabs = {QStringLiteral("06_reports_group"),
-                                        QStringLiteral("07_reports_subject"),
-                                        QStringLiteral("08_reports_statement")};
-        for (int tab = 0; tab < reportTabs.size(); ++tab) {
-            reportsPage_->showTab(tab);
-            QApplication::processEvents();
-            QApplication::processEvents();
-            grab().save(
-                QStringLiteral("%1/%2.png").arg(directory, reportTabs[tab]));
-        }
-        reportsPage_->showTab(0);
+    sidebarLayout->addStretch();
+    navButtons_.first()->setChecked(true);
+    attendance_->onCreateLesson = [this]() { addLesson(true); };
+    connectCrudPages();
+    refreshAll();
+}
+void MainWindow::addLesson(bool fromAttendance) {
+    if (database_.subjects().isEmpty() || database_.teachers().isEmpty() ||
+        database_.groups().isEmpty()) {
+        QMessageBox::information(this, QStringLiteral("Недостаточно данных"),
+                                 QStringLiteral("Сначала добавьте студентов, "
+                                                "преподавателей и предметы."));
+        return;
     }
-
-    // Screenshot the form only if the DB has data,
-    // else the dialog would show a modal warning.
-    if (database_.studentCount() > 0 && database_.teacherCount() > 0 &&
-        database_.subjectCount() > 0) {
-        CreateAttendanceDialog dialog(database_, this);
-        dialog.resize(dialog.sizeHint());
-        dialog.show();
-        QApplication::processEvents();
-        dialog.grab().save(
-            QStringLiteral("%1/09_create_attendance.png").arg(directory));
-        dialog.close();
+    auto f = lessonFields(database_, nullptr);
+    if (!runForm(this, QStringLiteral("Новое занятие"), f)) return;
+    const int before = database_.lessons().size();
+    if (!database_.addLesson(f[0].value, f[1].value, f[2].value,
+                             lessonTypeFromString(f[3].value), f[4].value,
+                             f[5].value.toInt())) {
+        QMessageBox::warning(this, QStringLiteral("Ошибка"), database_.lastError());
+        return;
     }
-
-    switchTo(0);
+    if (fromAttendance && database_.lessons().size() > before) {
+        attendance_->showGroup(database_.lessons().last().group);
+    }
+    refreshAll();
 }
 
+void MainWindow::apply(bool ok) {
+    if (ok) return refreshAll();
+    QMessageBox::warning(this, QStringLiteral("Ошибка"), database_.lastError());
+}
+bool MainWindow::confirm(const QString& text) {
+    return QMessageBox::question(this, QStringLiteral("Подтверждение"), text) ==
+           QMessageBox::Yes;
+}
+void MainWindow::connectCrudPages() {
+    studentsPage_->onAdd = [this]() {
+        auto f = studentFields(nullptr);
+        if (runForm(this, QStringLiteral("Новый студент"), f))
+            apply(database_.addStudent(f[0].value, f[1].value));
+    };
+    studentsPage_->onEdit = [this](int id) {
+        const Student* s = database_.student(id);
+        if (s == nullptr) return;
+        auto f = studentFields(s);
+        if (runForm(this, QStringLiteral("Редактирование студента"), f))
+            apply(database_.updateStudent(id, f[0].value, f[1].value));
+    };
+    studentsPage_->onRemove = [this](int id) {
+        const Student* s = database_.student(id);
+        if (s == nullptr) return;
+        if (confirm(QStringLiteral("Удалить студента «%1»?\nВсе его отметки будут удалены.")
+                        .arg(s->fullName)))
+            apply(database_.removeStudent(id));
+    };
+    teachersPage_->onAdd = [this]() {
+        auto f = teacherFields(nullptr);
+        if (runForm(this, QStringLiteral("Новый преподаватель"), f))
+            apply(database_.addTeacher(f[0].value, f[1].value, f[2].value));
+    };
+    teachersPage_->onEdit = [this](int id) {
+        const Teacher* t = database_.teacher(id);
+        if (t == nullptr) return;
+        auto f = teacherFields(t);
+        if (runForm(this, QStringLiteral("Редактирование преподавателя"), f))
+            apply(database_.updateTeacher(id, f[0].value, f[1].value, f[2].value));
+    };
+    teachersPage_->onRemove = [this](int id) {
+        const Teacher* t = database_.teacher(id);
+        if (t != nullptr && confirm(QStringLiteral("Удалить преподавателя «%1»?").arg(t->fullName)))
+            apply(database_.removeTeacher(id));
+    };
+    subjectsPage_->onAdd = [this]() {
+        QVector<FormField> f{{QStringLiteral("Название"), QString(), {}, {}}};
+        if (runForm(this, QStringLiteral("Новый предмет"), f))
+            apply(database_.addSubject(f[0].value));
+    };
+    subjectsPage_->onEdit = [this](int id) {
+        const Subject* s = database_.subject(id);
+        if (s == nullptr) return;
+        QVector<FormField> f{{QStringLiteral("Название"), s->name, {}, {}}};
+        if (runForm(this, QStringLiteral("Редактирование предмета"), f))
+            apply(database_.updateSubject(id, f[0].value));
+    };
+    subjectsPage_->onRemove = [this](int id) {
+        const Subject* s = database_.subject(id);
+        if (s != nullptr && confirm(QStringLiteral("Удалить предмет «%1»?").arg(s->name)))
+            apply(database_.removeSubject(id));
+    };
+    lessonsPage_->onAdd = [this]() { addLesson(false); };
+    lessonsPage_->onEdit = [this](int id) {
+        const Lesson* l = database_.lesson(id);
+        if (l == nullptr) return;
+        auto f = lessonFields(database_, l);
+        if (runForm(this, QStringLiteral("Редактирование занятия"), f))
+            apply(database_.updateLesson(id, f[0].value, f[1].value, f[2].value,
+                                         lessonTypeFromString(f[3].value), f[4].value,
+                                         f[5].value.toInt()));
+    };
+    lessonsPage_->onRemove = [this](int id) {
+        const Lesson* l = database_.lesson(id);
+        if (l != nullptr &&
+            confirm(QStringLiteral("Удалить занятие «%1» (%2)?\nВсе его отметки будут удалены.")
+                        .arg(l->discipline, l->date))) {
+            apply(database_.removeLesson(id));
+        }
+    };
+}
+void MainWindow::refreshAll() {
+    attendance_->refresh();
+    QVector<QStringList> rows;
+    QVector<int> ids;
+    const auto fill = [&rows, &ids](int id, const QStringList& row) {
+        rows.append(row);
+        ids.append(id);
+    };
+    for (const Student& s : database_.students())
+        fill(s.id, {QString::number(rows.size() + 1), s.fullName, s.group});
+    studentsPage_->setRows(rows, ids);
+    rows.clear(); ids.clear();
+    for (const Teacher& t : database_.teachers())
+        fill(t.id, {QString::number(rows.size() + 1), t.fullName, t.department, t.position});
+    teachersPage_->setRows(rows, ids);
+    rows.clear(); ids.clear();
+    for (const Subject& s : database_.subjects())
+        fill(s.id, {QString::number(rows.size() + 1), s.name});
+    subjectsPage_->setRows(rows, ids);
+    rows.clear(); ids.clear();
+    for (const Lesson& l : database_.lessons()) {
+        const Teacher* teacher = database_.teacher(l.teacherId);
+        fill(l.id, {QString::number(rows.size() + 1), l.date, l.discipline, l.topic,
+                    toRussian(l.type), l.group,
+                    teacher ? teacher->fullName : QStringLiteral("—")});
+    }
+    lessonsPage_->setRows(rows, ids);
+    report_->refresh();
+}
 } // namespace attendance::gui
