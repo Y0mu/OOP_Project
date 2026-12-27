@@ -20,19 +20,26 @@ class MainWindow {
     - database_ : Database&
     - stack_ : QStackedWidget*
     - attendance_ : AttendancePage*
-    - report_ : ReportPage*
+    - navButtons_ : QVector<QPushButton*>
     + MainWindow(database, parent)
     + refreshAll()
     - connectCrudPages()
-    - addLesson(fromAttendance)
+    - addLesson()
+    - showReport(group, subject)
+    - apply(ok)
+    - confirm(text) : bool
 }
 
 class AttendancePage {
     - database_ : Database&
     - students_ : QVector<Student>
     - lessons_ : QVector<Lesson>
+    + onCreateLesson : std::function<void()>
+    + onReport : std::function<void(group, subject)>
     + refresh()
     + showGroup(group)
+    - updateTable()
+    - updateSummary()
     - onCellClicked(row, column)
     - paintCell(row, column)
 }
@@ -42,31 +49,9 @@ class CrudPage {
     + onAdd : std::function<void()>
     + onEdit : std::function<void(int)>
     + onRemove : std::function<void(int)>
+    + CrudPage(title, columns, parent)
     + setRows(rows, ids)
-}
-
-class ReportPage {
-    - database_ : Database&
-    - strategy_ : unique_ptr<IReportStrategy>
-    + refresh()
-    - buildReport()
-    - exportXlsx()
-}
-
-abstract class IReportStrategy {
-    + ~IReportStrategy()
-    + generate(database, group) : GroupReport
-}
-
-class GroupReportStrategy {
-    + generate(database, group) : GroupReport
-}
-
-class GroupReport {
-    + group : QString
-    + lessons : QVector<Lesson>
-    + rows : QVector<GroupReportRow>
-    + total : AttendanceStats
+    - selectedId() : int
 }
 
 class GroupReportRow {
@@ -84,19 +69,27 @@ class AttendanceStats {
 
 class Database <<Singleton>> {
     - students_ : QVector<Student>
-    - teachers_ : QVector<Teacher>
     - subjects_ : QVector<Subject>
     - lessons_ : QVector<Lesson>
     - attendance_ : QMap<QPair<int,int>, AttendanceStatus>
     + instance() : Database&
     + open(path) : bool
-    + addStudent(name, group) : bool
-    + removeStudent(id) : bool
-    + addLesson(...) : bool
-    + removeLesson(id) : bool
-    + setAttendance(student, lesson, status) : bool
-    + hasAttendance(student, lesson) : bool
+    + students() / subjects() / lessons()
+    + student(id) / subject(id)
     + groups() : QStringList
+    + addStudent(name, group) : bool
+    + updateStudent(id, name, group) : bool
+    + removeStudent(id) : bool
+    + addSubject(name) : bool
+    + updateSubject(id, name) : bool
+    + removeSubject(id) : bool
+    + addLesson(date, discipline, type, group) : bool
+    + setAttendance(student, lesson, status) : bool
+    + removeAttendance(student, lesson) : bool
+    + hasAttendance(student, lesson) : bool
+    + attendanceStatus(student, lesson) : AttendanceStatus
+    + lastError() : const QString&
+    - fail(message) : bool
     - load() : bool
     - persist() : bool
 }
@@ -110,11 +103,6 @@ class Student {
     + group : QString
 }
 
-class Teacher {
-    + department : QString
-    + position : QString
-}
-
 class Subject {
     + id : int
     + name : QString
@@ -126,7 +114,6 @@ class Lesson {
     + discipline : QString
     + type : LessonType
     + group : QString
-    + teacherId : int
 }
 
 class SQLite <<storage>> {
@@ -135,36 +122,31 @@ class SQLite <<storage>> {
 
 ' ---------- Наследование ----------
 Person <|-- Student
-Person <|-- Teacher
-IReportStrategy <|-- GroupReportStrategy
 
 ' ---------- Композиция / агрегация ----------
 MainWindow "1" *--> "1" AttendancePage
-MainWindow "1" *--> "1..4" CrudPage
-MainWindow "1" *--> "1" ReportPage
+MainWindow "1" *--> "1..3" CrudPage
 MainWindow "1" o--> "1" Database : database_
+MainWindow ..> GroupReportRow : buildGroupReport()
 
-ReportPage "1" *--> "1" IReportStrategy : strategy_
-GroupReportStrategy ..> GroupReport : generate()
-
-GroupReport "1" *--> "0..*" GroupReportRow : rows
-GroupReport "1" *--> "1" AttendanceStats : total
 GroupReportRow "1" *--> "1" AttendanceStats : stats
 GroupReportRow "1" --> "1" Student : student
 
 Database "1" *--> "0..*" Student : students_
-Database "1" *--> "0..*" Teacher : teachers_
 Database "1" *--> "0..*" Subject : subjects_
 Database "1" *--> "0..*" Lesson : lessons_
 
 Database ..> SQLite : QSqlQuery
 AttendancePage ..> Database
-ReportPage ..> Database : database_
 
 note bottom of Database
   Singleton: instance() возвращает единственный объект.
   persist(): транзакция «DELETE все таблицы + INSERT из памяти».
   Ключ attendance_ — (studentId, lessonId); нет ключа = «не отмечен».
+end note
+
+note bottom of MainWindow
+  showReport(group, subject): buildGroupReport() → таблица в памяти → exportTableCsv()
 end note
 
 @enduml

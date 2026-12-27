@@ -63,14 +63,11 @@ add_executable(attendance_gui WIN32
     include/gui/AttendancePage.h
     src/gui/CrudPage.cpp
     include/gui/CrudPage.h
-    src/gui/ReportPage.cpp
-    include/gui/ReportPage.h
     src/gui/Forms.cpp
     include/gui/Forms.h
-    src/gui/Xlsx.cpp
-    include/gui/Xlsx.h
+    src/gui/Csv.cpp
+    include/gui/Csv.h
     include/gui/Theme.h
-    include/gui/ComboSearch.h
 )
 
 target_link_libraries(attendance_gui PRIVATE

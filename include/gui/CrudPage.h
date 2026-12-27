@@ -12,7 +12,7 @@ class QTableWidget;
 namespace attendance::gui {
 
 // Универсальная страница справочника: таблица и кнопки «Добавить», «Изменить», «Удалить».
-// Одна и та же страница используется для студентов, преподавателей, предметов и занятий.
+// Одна и та же страница используется для студентов и предметов.
 class CrudPage : public QWidget {
 public:
     CrudPage(const QString& title, const QStringList& columns, QWidget* parent = nullptr);

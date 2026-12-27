@@ -1,7 +1,5 @@
 #include "gui/Forms.h"
 
-#include "gui/ComboSearch.h"
-
 #include <QComboBox>
 #include <QDialog>
 #include <QDialogButtonBox>
@@ -32,7 +30,6 @@ bool runForm(QWidget* parent, const QString& title, QVector<FormField>& fields) 
             }
             const int current = combo->findData(field.value);
             combo->setCurrentIndex(current >= 0 ? current : 0);
-            makeComboSearchable(combo);
             inputs.append(combo);
             form->addRow(field.label, combo);
         } else {
@@ -59,7 +56,7 @@ bool runForm(QWidget* parent, const QString& title, QVector<FormField>& fields) 
     for (int i = 0; i < fields.size(); ++i) {
         QComboBox* combo = qobject_cast<QComboBox*>(inputs[i]);
         if (combo != nullptr) {
-            fields[i].value = comboValue(combo);
+            fields[i].value = combo->currentData().toString();
         } else {
             fields[i].value = static_cast<QLineEdit*>(inputs[i])->text().trimmed();
         }

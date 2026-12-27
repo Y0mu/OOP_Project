@@ -3,11 +3,9 @@
 #include <QDate>
 #include <QDir>
 #include <QFileInfo>
-#include <QMetaType>
 #include <QSqlDatabase>
 #include <QSqlError>
 #include <QSqlQuery>
-#include <QVariant>
 
 #include <algorithm>
 #include <functional>
@@ -23,18 +21,13 @@ const char* kConnection = "attendance";
 
 // Таблицы и индексы. Создаются при открытии базы, если их ещё нет.
 const char* kSchema[] = {
-    "CREATE TABLE IF NOT EXISTS teachers (id INTEGER PRIMARY KEY, full_name TEXT NOT NULL,"
-    " department TEXT NOT NULL, position TEXT NOT NULL)",
-
     "CREATE TABLE IF NOT EXISTS students (id INTEGER PRIMARY KEY, full_name TEXT NOT NULL,"
     " group_number TEXT NOT NULL)",
 
     "CREATE TABLE IF NOT EXISTS subjects (id INTEGER PRIMARY KEY, name TEXT NOT NULL)",
 
     "CREATE TABLE IF NOT EXISTS lessons (id INTEGER PRIMARY KEY, date TEXT NOT NULL,"
-    " discipline TEXT NOT NULL, topic TEXT NOT NULL, type TEXT NOT NULL,"
-    " group_number TEXT NOT NULL,"
-    " teacher_id INTEGER REFERENCES teachers(id) ON DELETE SET NULL)",
+    " discipline TEXT NOT NULL, type TEXT NOT NULL, group_number TEXT NOT NULL)",
 
     // У одного студента на одном занятии может быть только одна отметка.
     "CREATE TABLE IF NOT EXISTS attendance ("
@@ -92,12 +85,11 @@ bool saveRows(QSqlQuery& query, const QString& sql, const QVector<T>& items, Bin
     return true;
 }
 
-// Проверяет, есть ли в старой базе у lessons.teacher_id ограничение NOT NULL.
-bool teacherColumnNotNull(QSqlQuery& query) {
+// Проверяет, есть ли у таблицы lessons указанный столбец.
+bool lessonsHasColumn(QSqlQuery& query, const QString& column) {
     if (!query.exec(QStringLiteral("PRAGMA table_info(lessons)"))) return false;
     while (query.next()) {
-        if (query.value(1).toString() == QStringLiteral("teacher_id"))
-            return query.value(3).toInt() == 1;
+        if (query.value(1).toString() == column) return true;
     }
     return false;
 }
@@ -151,19 +143,18 @@ bool Database::open(const QString& path) {
         }
     }
 
-    // В старых базах у lessons.teacher_id стояло NOT NULL.
-    // Пересобираем таблицу, чтобы после удаления преподавателя занятие
-    // могло остаться с teacher_id = NULL.
-    if (teacherColumnNotNull(query)) {
+    // Пересобираем старую таблицу занятий под новую схему:
+    // убираем столбцы topic и teacher_id, сохраняя сами занятия.
+    const bool hasTopic = lessonsHasColumn(query, QStringLiteral("topic"));
+    const bool hasTeacher = lessonsHasColumn(query, QStringLiteral("teacher_id"));
+    if (hasTopic || hasTeacher) {
         query.exec(QStringLiteral("PRAGMA foreign_keys = OFF"));
         database.transaction();
         query.exec(QStringLiteral("CREATE TABLE lessons_new (id INTEGER PRIMARY KEY,"
                                   " date TEXT NOT NULL, discipline TEXT NOT NULL,"
-                                  " topic TEXT NOT NULL, type TEXT NOT NULL,"
-                                  " group_number TEXT NOT NULL,"
-                                  " teacher_id INTEGER REFERENCES teachers(id) ON DELETE SET NULL)"));
-        query.exec(QStringLiteral("INSERT INTO lessons_new SELECT id, date, discipline, topic,"
-                                  " type, group_number, teacher_id FROM lessons"));
+                                  " type TEXT NOT NULL, group_number TEXT NOT NULL)"));
+        query.exec(QStringLiteral("INSERT INTO lessons_new (id, date, discipline, type, group_number)"
+                                  " SELECT id, date, discipline, type, group_number FROM lessons"));
         query.exec(QStringLiteral("DROP TABLE lessons"));
         query.exec(QStringLiteral("ALTER TABLE lessons_new RENAME TO lessons"));
         query.exec(QStringLiteral("CREATE INDEX IF NOT EXISTS idx_lessons_group"
@@ -171,6 +162,8 @@ bool Database::open(const QString& path) {
         database.commit();
         query.exec(QStringLiteral("PRAGMA foreign_keys = ON"));
     }
+    // Таблица преподавателей больше не нужна.
+    query.exec(QStringLiteral("DROP TABLE IF EXISTS teachers"));
 
     // Читаем все данные из базы в память.
     return load();
@@ -178,7 +171,6 @@ bool Database::open(const QString& path) {
 
 bool Database::load() {
     students_.clear();
-    teachers_.clear();
     subjects_.clear();
     lessons_.clear();
     attendance_.clear();
@@ -196,32 +188,22 @@ bool Database::load() {
                                  query.value(2).toString()});
     }
 
-    // Преподаватели.
-    if (!query.exec(QStringLiteral("SELECT id, full_name, department, position FROM teachers ORDER BY id")))
-        return failQuery();
-    while (query.next()) {
-        teachers_.append(Teacher{{query.value(0).toInt(), query.value(1).toString()},
-                                 query.value(2).toString(), query.value(3).toString()});
-    }
-
     // Предметы.
     if (!query.exec(QStringLiteral("SELECT id, name FROM subjects ORDER BY id"))) return failQuery();
     while (query.next()) subjects_.append(Subject{query.value(0).toInt(), query.value(1).toString()});
 
     // Занятия.
-    if (!query.exec(QStringLiteral("SELECT id, date, discipline, topic, type, group_number, "
-                                   "teacher_id FROM lessons ORDER BY id")))
+    if (!query.exec(QStringLiteral("SELECT id, date, discipline, type, group_number "
+                                   "FROM lessons ORDER BY id")))
         return failQuery();
     while (query.next()) {
         Lesson lesson;
         lesson.id = query.value(0).toInt();
         lesson.date = query.value(1).toString();
         lesson.discipline = query.value(2).toString();
-        lesson.topic = query.value(3).toString();
-        lesson.group = query.value(5).toString();
-        lesson.teacherId = query.value(6).toInt();
+        lesson.group = query.value(4).toString();
         try {
-            lesson.type = lessonTypeFromString(query.value(4).toString());
+            lesson.type = lessonTypeFromString(query.value(3).toString());
         } catch (const std::invalid_argument&) {
             return fail(QStringLiteral("Повреждён тип занятия (ID=%1).").arg(lesson.id));
         }
@@ -258,7 +240,7 @@ bool Database::persist() {
     };
 
     // Самый простой способ: очистить таблицы и записать текущее состояние из памяти.
-    const char* tables[] = {"attendance", "lessons", "students", "teachers", "subjects"};
+    const char* tables[] = {"attendance", "lessons", "students", "subjects"};
     for (const char* table : tables) {
         if (!query.exec(QStringLiteral("DELETE FROM ") + table)) return failSql();
     }
@@ -267,16 +249,6 @@ bool Database::persist() {
                   subjects_, [](QSqlQuery& q, const Subject& s) {
                       q.addBindValue(s.id);
                       q.addBindValue(s.name);
-                  }, failSql))
-        return false;
-
-    if (!saveRows(query, QStringLiteral("INSERT INTO teachers (id, full_name, department, position) "
-                                        "VALUES (?, ?, ?, ?)"),
-                  teachers_, [](QSqlQuery& q, const Teacher& t) {
-                      q.addBindValue(t.id);
-                      q.addBindValue(t.fullName);
-                      q.addBindValue(t.department);
-                      q.addBindValue(t.position);
                   }, failSql))
         return false;
 
@@ -289,18 +261,14 @@ bool Database::persist() {
                   }, failSql))
         return false;
 
-    if (!saveRows(query, QStringLiteral("INSERT INTO lessons (id, date, discipline, topic, type, "
-                                        "group_number, teacher_id) VALUES (?, ?, ?, ?, ?, ?, ?)"),
+    if (!saveRows(query, QStringLiteral("INSERT INTO lessons (id, date, discipline, type, "
+                                        "group_number) VALUES (?, ?, ?, ?, ?)"),
                   lessons_, [](QSqlQuery& q, const Lesson& l) {
                       q.addBindValue(l.id);
                       q.addBindValue(l.date);
                       q.addBindValue(l.discipline);
-                      q.addBindValue(l.topic);
                       q.addBindValue(toString(l.type));
                       q.addBindValue(l.group);
-                      // teacherId = 0 значит «преподаватель не назначен», в базу пишем NULL.
-                      q.addBindValue(l.teacherId > 0 ? QVariant(l.teacherId)
-                                                     : QVariant(QMetaType::fromType<int>()));
                   }, failSql))
         return false;
 
@@ -322,10 +290,7 @@ bool Database::persist() {
 }
 
 const Student* Database::student(int id) const { return findById(students_, id); }
-const Teacher* Database::teacher(int id) const { return findById(teachers_, id); }
 const Subject* Database::subject(int id) const { return findById(subjects_, id); }
-const Lesson* Database::lesson(int id) const { return findById(lessons_, id); }
-
 QStringList Database::groups() const {
     QStringList result;
     for (const Student& student : students_) {
@@ -375,51 +340,6 @@ bool Database::removeStudent(int id) {
         record = record.key().first == id ? attendance_.erase(record) : std::next(record);
     }
 
-    return persist();
-}
-
-bool Database::addTeacher(const QString& fullName, const QString& department,
-                          const QString& position) {
-    const QString name = trimmed(fullName);
-    if (name.isEmpty()) return fail(QStringLiteral("ФИО не может быть пустым."));
-
-    teachers_.append(Teacher{{nextId(teachers_), name}, trimmed(department), trimmed(position)});
-    return persist();
-}
-
-bool Database::updateTeacher(int id, const QString& fullName, const QString& department,
-                             const QString& position) {
-    Teacher* teacher = findById(teachers_, id);
-    if (teacher == nullptr) return fail(QStringLiteral("Преподаватель не найден."));
-
-    const QString name = trimmed(fullName);
-    if (name.isEmpty()) return fail(QStringLiteral("ФИО не может быть пустым."));
-
-    teacher->fullName = name;
-    teacher->department = trimmed(department);
-    teacher->position = trimmed(position);
-    return persist();
-}
-
-bool Database::removeTeacher(int id) {
-    const Teacher* teacher = findById(teachers_, id);
-    if (teacher == nullptr) return fail(QStringLiteral("Преподаватель не найден."));
-
-    // Если у преподавателя есть занятия на сегодня или позже, удалять нельзя.
-    const QString today = QDate::currentDate().toString(QStringLiteral("yyyy-MM-dd"));
-    for (const Lesson& lesson : lessons_) {
-        if (lesson.teacherId == id && lesson.date >= today) {
-            return fail(QStringLiteral("Нельзя удалить преподавателя: у него запланированы "
-                                       "занятия на текущую или будущую дату."));
-        }
-    }
-
-    // Прошедшие занятия остаются, но без преподавателя.
-    for (Lesson& lesson : lessons_)
-        if (lesson.teacherId == id) lesson.teacherId = 0;
-
-    teachers_.erase(std::find_if(teachers_.begin(), teachers_.end(),
-                                 [id](const Teacher& item) { return item.id == id; }));
     return persist();
 }
 
@@ -476,79 +396,37 @@ bool Database::removeSubject(int id) {
     return persist();
 }
 
-bool Database::addLesson(const QString& date, const QString& discipline, const QString& topic,
-                         LessonType type, const QString& group, int teacherId) {
+bool Database::addLesson(const QString& date, const QString& discipline, LessonType type,
+                         const QString& group) {
     const QString day = trimmed(date);
     const QString subject = trimmed(discipline);
     const QString number = trimmed(group);
 
-    // Дата должна быть настоящей и строго в формате ГГГГ-ММ-ДД.
-    if (!QDate::fromString(day, QStringLiteral("yyyy-MM-dd")).isValid() ||
-        subject.isEmpty() || number.isEmpty()) {
-        return fail(QStringLiteral("Проверьте дату (ГГГГ-ММ-ДД), предмет и группу."));
+    // Дата вводится в формате ДД.ММ.ГГГГ и должна быть настоящей.
+    const QDate parsed = QDate::fromString(day, QStringLiteral("dd.MM.yyyy"));
+    if (!parsed.isValid() || subject.isEmpty() || number.isEmpty()) {
+        return fail(QStringLiteral("Проверьте дату (ДД.ММ.ГГГГ), предмет и группу."));
     }
-    if (teacher(teacherId) == nullptr) return fail(QStringLiteral("Преподаватель не найден."));
+    // Занятие можно поставить только на сегодня или на прошедшую дату.
+    if (parsed > QDate::currentDate()) {
+        return fail(QStringLiteral("Дата занятия не может быть в будущем."));
+    }
 
     Lesson lesson;
     lesson.id = nextId(lessons_);
-    lesson.date = day;
+    // В базе дата хранится в формате ГГГГ-ММ-ДД: так проще сортировать.
+    lesson.date = parsed.toString(QStringLiteral("yyyy-MM-dd"));
     lesson.discipline = subject;
-    lesson.topic = trimmed(topic);
     lesson.type = type;
     lesson.group = number;
-    lesson.teacherId = teacherId;
 
     lessons_.append(lesson);
     return persist();
 }
 
-bool Database::updateLesson(int id, const QString& date, const QString& discipline,
-                            const QString& topic, LessonType type, const QString& group,
-                            int teacherId) {
-    Lesson* lesson = findById(lessons_, id);
-    if (lesson == nullptr) return fail(QStringLiteral("Занятие не найдено."));
-
-    const QString day = trimmed(date);
-    const QString subject = trimmed(discipline);
-    const QString number = trimmed(group);
-
-    if (!QDate::fromString(day, QStringLiteral("yyyy-MM-dd")).isValid() ||
-        subject.isEmpty() || number.isEmpty()) {
-        return fail(QStringLiteral("Проверьте дату (ГГГГ-ММ-ДД), предмет и группу."));
-    }
-    // 0 значит «преподаватель не назначен», это допустимо.
-    if (teacherId != 0 && teacher(teacherId) == nullptr)
-        return fail(QStringLiteral("Преподаватель не найден."));
-
-    lesson->date = day;
-    lesson->discipline = subject;
-    lesson->topic = trimmed(topic);
-    lesson->type = type;
-    lesson->group = number;
-    lesson->teacherId = teacherId;
-    return persist();
-}
-
-bool Database::removeLesson(int id) {
-    QVector<Lesson>::iterator it = std::find_if(lessons_.begin(), lessons_.end(),
-                                                [id](const Lesson& lesson) {
-                                                    return lesson.id == id;
-                                                });
-    if (it == lessons_.end()) return fail(QStringLiteral("Занятие не найдено."));
-    lessons_.erase(it);
-
-    // Вместе с занятием удаляем все отметки за него.
-    for (QMap<QPair<int, int>, AttendanceStatus>::iterator record = attendance_.begin();
-         record != attendance_.end();) {
-        record = record.key().second == id ? attendance_.erase(record) : std::next(record);
-    }
-
-    return persist();
-}
-
 bool Database::setAttendance(int studentId, int lessonId, AttendanceStatus status) {
     const Student* currentStudent = student(studentId);
-    const Lesson* currentLesson = lesson(lessonId);
+    const Lesson* currentLesson = findById(lessons_, lessonId);
     if (currentStudent == nullptr || currentLesson == nullptr) {
         return fail(QStringLiteral("Студент или занятие не найдены."));
     }

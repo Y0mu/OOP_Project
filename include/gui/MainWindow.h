@@ -14,7 +14,6 @@ namespace attendance::gui {
 
 class AttendancePage;
 class CrudPage;
-class ReportPage;
 
 // Главное окно: боковое меню слева и страницы разделов справа.
 class MainWindow : public QMainWindow {
@@ -28,8 +27,11 @@ private:
     // Подключить действия кнопок справочников к методам базы.
     void connectCrudPages();
 
-    // Добавить занятие. fromAttendance = true, если нажали кнопку в журнале.
-    void addLesson(bool fromAttendance);
+    // Добавить занятие по кнопке в журнале посещаемости.
+    void addLesson();
+
+    // Показать отчёт по выбранным группе и предмету.
+    void showReport(const QString& group, const QString& subject);
 
     // Общая реакция на результат операции базы: успех — обновить всё, ошибка — показать её.
     void apply(bool ok);
@@ -41,10 +43,7 @@ private:
     QStackedWidget* stack_ = nullptr;
     AttendancePage* attendance_ = nullptr;
     CrudPage* studentsPage_ = nullptr;
-    CrudPage* teachersPage_ = nullptr;
     CrudPage* subjectsPage_ = nullptr;
-    CrudPage* lessonsPage_ = nullptr;
-    ReportPage* report_ = nullptr;
     QVector<QPushButton*> navButtons_;
 };
 

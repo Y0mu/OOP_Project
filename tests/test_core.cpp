@@ -46,11 +46,11 @@ TEST(EnumTest, RejectsUnknown) {
 }
 
 TEST_F(CoreTest, EmptyGroupReport) {
-    // В пустой базе отчёт по группе пустой, процент равен нулю.
-    const GroupReport report = buildGroupReport(Database::instance(), QStringLiteral("101"));
-    EXPECT_TRUE(report.lessons.isEmpty());
-    EXPECT_TRUE(report.rows.isEmpty());
-    EXPECT_DOUBLE_EQ(report.total.percent(), 0.0);
+    // В пустой базе строк отчёта нет.
+    const QVector<GroupReportRow> rows = buildGroupReport(Database::instance(),
+                                                          QStringLiteral("101"),
+                                                          QStringLiteral("Математика"));
+    EXPECT_TRUE(rows.isEmpty());
 }
 
 TEST_F(CoreTest, ReportCountsAttendance) {
@@ -58,47 +58,42 @@ TEST_F(CoreTest, ReportCountsAttendance) {
     ASSERT_TRUE(db.addStudent(QStringLiteral("Иванов Иван"), QStringLiteral("101")));
     ASSERT_TRUE(db.addStudent(QStringLiteral("Петров Пётр"), QStringLiteral("101")));
     ASSERT_TRUE(db.addStudent(QStringLiteral("Сидоров Сидор"), QStringLiteral("102")));
-    ASSERT_TRUE(db.addTeacher(QStringLiteral("Смирнов А.А."), QStringLiteral("Кафедра"),
-                              QStringLiteral("Доцент")));
 
     const int ivanov = db.students()[0].id;
     const int petrov = db.students()[1].id;
 
-    ASSERT_TRUE(db.addLesson(QStringLiteral("2024-01-10"), QStringLiteral("Математика"), QString(),
-                             LessonType::Lecture, QStringLiteral("101"), 1));
-    ASSERT_TRUE(db.addLesson(QStringLiteral("2024-01-12"), QStringLiteral("Математика"), QString(),
-                             LessonType::Seminar, QStringLiteral("101"), 1));
-    ASSERT_TRUE(db.addLesson(QStringLiteral("2024-01-15"), QStringLiteral("Математика"), QString(),
-                             LessonType::Lecture, QStringLiteral("102"), 1));
+    ASSERT_TRUE(db.addLesson(QStringLiteral("10.01.2024"), QStringLiteral("Математика"),
+                             LessonType::Lecture, QStringLiteral("101")));
+    ASSERT_TRUE(db.addLesson(QStringLiteral("12.01.2024"), QStringLiteral("Математика"),
+                             LessonType::Seminar, QStringLiteral("101")));
+    ASSERT_TRUE(db.addLesson(QStringLiteral("15.01.2024"), QStringLiteral("Математика"),
+                             LessonType::Lecture, QStringLiteral("102")));
+    // Занятие по другому предмету в отчёт по математике не попадает.
+    ASSERT_TRUE(db.addLesson(QStringLiteral("16.01.2024"), QStringLiteral("Физика"),
+                             LessonType::Lecture, QStringLiteral("101")));
 
     ASSERT_TRUE(db.setAttendance(ivanov, 1, AttendanceStatus::Present));
     ASSERT_TRUE(db.setAttendance(ivanov, 2, AttendanceStatus::AbsentExcused));
     ASSERT_TRUE(db.setAttendance(petrov, 1, AttendanceStatus::AbsentUnexcused));
 
-    const GroupReport report = buildGroupReport(db, QStringLiteral("101"));
-    ASSERT_EQ(report.lessons.size(), 2);
-    ASSERT_EQ(report.rows.size(), 2);
+    const QVector<GroupReportRow> rows = buildGroupReport(db, QStringLiteral("101"),
+                                                          QStringLiteral("Математика"));
+    ASSERT_EQ(rows.size(), 2);
 
     // Иванов: одно присутствие и один уважительный пропуск — 50%.
-    EXPECT_EQ(report.rows[0].student.fullName, QStringLiteral("Иванов Иван"));
-    EXPECT_EQ(report.rows[0].stats.lessons, 2);
-    EXPECT_EQ(report.rows[0].stats.present, 1);
-    EXPECT_EQ(report.rows[0].stats.excused, 1);
-    EXPECT_EQ(report.rows[0].stats.unexcused, 0);
-    EXPECT_DOUBLE_EQ(report.rows[0].stats.percent(), 50.0);
+    EXPECT_EQ(rows[0].student.fullName, QStringLiteral("Иванов Иван"));
+    EXPECT_EQ(rows[0].stats.lessons, 2);
+    EXPECT_EQ(rows[0].stats.present, 1);
+    EXPECT_EQ(rows[0].stats.excused, 1);
+    EXPECT_EQ(rows[0].stats.unexcused, 0);
+    EXPECT_DOUBLE_EQ(rows[0].stats.percent(), 50.0);
 
     // Петров: одно занятие без отметки считается неуважительным пропуском.
-    EXPECT_EQ(report.rows[1].student.fullName, QStringLiteral("Петров Пётр"));
-    EXPECT_EQ(report.rows[1].stats.present, 0);
-    EXPECT_EQ(report.rows[1].stats.unexcused, 2);
-    EXPECT_DOUBLE_EQ(report.rows[1].stats.percent(), 0.0);
-
-    // Общий итог по группе.
-    EXPECT_EQ(report.total.lessons, 4);
-    EXPECT_EQ(report.total.present, 1);
-    EXPECT_EQ(report.total.excused, 1);
-    EXPECT_EQ(report.total.unexcused, 2);
-    EXPECT_DOUBLE_EQ(report.total.percent(), 25.0);
+    EXPECT_EQ(rows[1].student.fullName, QStringLiteral("Петров Пётр"));
+    EXPECT_EQ(rows[1].stats.lessons, 2);
+    EXPECT_EQ(rows[1].stats.present, 0);
+    EXPECT_EQ(rows[1].stats.unexcused, 2);
+    EXPECT_DOUBLE_EQ(rows[1].stats.percent(), 0.0);
 }
 
 int main(int argc, char** argv) {

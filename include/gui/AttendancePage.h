@@ -27,6 +27,9 @@ public:
     // Что сделать при нажатии «Создать занятие». Это действие задаёт MainWindow.
     std::function<void()> onCreateLesson;
 
+    // Что сделать при нажатии «Отчёт»: передаём выбранные группу и предмет.
+    std::function<void(const QString& group, const QString& subject)> onReport;
+
 private:
     void updateTable();
     void updateSummary();

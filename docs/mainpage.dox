@@ -3,8 +3,8 @@
 
 Курсовая работа по дисциплине «Основы объектно-ориентированного программирования».
 
-Графическое приложение на C++17 (Qt 6 Widgets, SQLite): студенты, преподаватели,
-предметы, занятия, журнал посещаемости и отчёт по группе с выгрузкой в Excel.
+Графическое приложение на C++17 (Qt 6 Widgets, SQLite): студенты, предметы,
+занятия, журнал посещаемости и отчёт по группе и предмету с выгрузкой в CSV.
 
 \section uml_diagram UML-диаграмма классов
 
@@ -15,14 +15,14 @@ UML-диаграмма классов (исходник — `docs/AttendanceSyst
 
 \section structure Структура
 
-- `include/domain`, `src/domain` — доменные классы: `Person` → `Student`, `Teacher`,
+- `include/domain`, `src/domain` — доменные классы: `Person` → `Student`,
   `Subject`, `Lesson`, перечисления `LessonType` и `AttendanceStatus`.
 - `include/database`, `src/database` — `Database` (Singleton): данные в памяти и
   сохранение в SQLite после каждого изменения.
-- `include/report`, `src/report` — построение отчёта по группе (`buildGroupReport`).
+- `include/report`, `src/report` — построение отчёта по группе и предмету
+  (`buildGroupReport`).
 - `include/gui`, `src/gui` — интерфейс: `MainWindow`, страницы `AttendancePage`,
-  `CrudPage`, `ReportPage`, форма `runForm`, поиск в списках `ComboSearch` и экспорт
-  в Excel `Xlsx`.
+  `CrudPage`, форма `runForm` и экспорт в CSV `Csv`.
 
 Подробное описание проекта — на странице README.
 */

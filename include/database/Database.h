@@ -24,18 +24,12 @@ public:
 
     // Доступ только на чтение: снаружи нельзя незаметно поменять данные.
     const QVector<Student>& students() const noexcept { return students_; }
-    const QVector<Teacher>& teachers() const noexcept { return teachers_; }
     const QVector<Subject>& subjects() const noexcept { return subjects_; }
     const QVector<Lesson>& lessons() const noexcept { return lessons_; }
-    const QMap<QPair<int, int>, AttendanceStatus>& attendance() const noexcept {
-        return attendance_;
-    }
 
     // Поиск одного объекта по id. Если не нашли — nullptr.
     const Student* student(int id) const;
-    const Teacher* teacher(int id) const;
     const Subject* subject(int id) const;
-    const Lesson* lesson(int id) const;
 
     // Список всех групп, которые встречаются у студентов.
     QStringList groups() const;
@@ -45,25 +39,14 @@ public:
     bool updateStudent(int id, const QString& fullName, const QString& group);
     bool removeStudent(int id);
 
-    // Добавление, изменение и удаление преподавателей.
-    bool addTeacher(const QString& fullName, const QString& department,
-                    const QString& position);
-    bool updateTeacher(int id, const QString& fullName, const QString& department,
-                       const QString& position);
-    bool removeTeacher(int id);
-
     // Добавление, изменение и удаление предметов.
     bool addSubject(const QString& name);
     bool updateSubject(int id, const QString& name);
     bool removeSubject(int id);
 
-    // Добавление, изменение и удаление занятий.
-    bool addLesson(const QString& date, const QString& discipline, const QString& topic,
-                   LessonType type, const QString& group, int teacherId);
-    bool updateLesson(int id, const QString& date, const QString& discipline,
-                      const QString& topic, LessonType type, const QString& group,
-                      int teacherId);
-    bool removeLesson(int id);
+    // Добавление занятия. Дата — сегодня или раньше.
+    bool addLesson(const QString& date, const QString& discipline, LessonType type,
+                   const QString& group);
 
     // Работа с отметками посещаемости: ключ — пара (студент, занятие).
     bool setAttendance(int studentId, int lessonId, AttendanceStatus status);
@@ -85,7 +68,6 @@ private:
     bool load();
 
     QVector<Student> students_;
-    QVector<Teacher> teachers_;
     QVector<Subject> subjects_;
     QVector<Lesson> lessons_;
     QMap<QPair<int, int>, AttendanceStatus> attendance_;

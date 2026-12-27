@@ -10,7 +10,7 @@ enum class LessonType { Lecture, Seminar, Laboratory };
 // Статус студента на занятии.
 enum class AttendanceStatus { Present, AbsentExcused, AbsentUnexcused };
 
-// Строка для хранения типа занятия в базе данных.
+// Строка для хранения типа занятия в базе данных.  
 QString toString(LessonType type);
 // Разбор строки из базы. Если строка непонятная, бросает std::invalid_argument.
 LessonType lessonTypeFromString(const QString& value);
@@ -24,7 +24,7 @@ AttendanceStatus attendanceStatusFromString(const QString& value);
 // Русское название статуса для интерфейса.
 QString toRussian(AttendanceStatus status);
 
-// Общие поля человека: у студента и преподавателя они одинаковые.
+// Общие поля человека.
 struct Person {
     int id = 0;
     QString fullName;
@@ -33,12 +33,6 @@ struct Person {
 // Студент — это человек плюс номер группы.
 struct Student : Person {
     QString group;
-};
-
-// Преподаватель — это человек плюс кафедра и должность.
-struct Teacher : Person {
-    QString department;
-    QString position;
 };
 
 // Учебный предмет.
@@ -52,10 +46,8 @@ struct Lesson {
     int id = 0;
     QString date;        // Дата в формате YYYY-MM-DD.
     QString discipline;  // Название предмета.
-    QString topic;       // Тема занятия.
     LessonType type = LessonType::Lecture;
     QString group;
-    int teacherId = 0;
 };
 
 } // namespace attendance

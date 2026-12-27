@@ -1,6 +1,5 @@
 #include "gui/AttendancePage.h"
 
-#include "gui/ComboSearch.h"
 #include "gui/Theme.h"
 
 #include <QComboBox>
@@ -30,13 +29,12 @@ AttendancePage::AttendancePage(Database& database, QWidget* parent)
     title->setObjectName("Title");
     root->addWidget(title);
 
-    // Верхняя строка: выбор группы и предмета, кнопка создания занятия.
+    // Верхняя строка: выбор группы и предмета, кнопки отчёта и создания занятия.
     QHBoxLayout* filters = new QHBoxLayout();
 
     filters->addWidget(new QLabel(QStringLiteral("Группа:"), this));
     groupBox_ = new QComboBox(this);
     groupBox_->setMinimumWidth(140);
-    makeComboSearchable(groupBox_);
     filters->addWidget(groupBox_);
 
     filters->addSpacing(12);
@@ -44,10 +42,13 @@ AttendancePage::AttendancePage(Database& database, QWidget* parent)
     filters->addWidget(new QLabel(QStringLiteral("Предмет:"), this));
     subjectBox_ = new QComboBox(this);
     subjectBox_->setMinimumWidth(240);
-    makeComboSearchable(subjectBox_);
     filters->addWidget(subjectBox_);
 
     filters->addStretch();
+
+    // Обычная (белая) кнопка отчёта стоит рядом с зелёной кнопкой создания занятия.
+    QPushButton* reportButton = new QPushButton(QStringLiteral("Отчёт"), this);
+    filters->addWidget(reportButton);
 
     QPushButton* createLessonButton = new QPushButton(QStringLiteral("Создать занятие"), this);
     createLessonButton->setObjectName("Primary");
@@ -77,9 +78,13 @@ AttendancePage::AttendancePage(Database& database, QWidget* parent)
     connect(groupBox_, &QComboBox::currentIndexChanged, this, [this](int) { refresh(); });
     connect(subjectBox_, &QComboBox::currentIndexChanged, this, [this](int) { updateTable(); });
 
-    // Кнопка не знает, что делать: она просто вызывает колбэк, который задал MainWindow.
+    // Кнопки не знают, что делать: они просто вызывают колбэки, которые задал MainWindow.
     connect(createLessonButton, &QPushButton::clicked, this, [this]() {
         if (onCreateLesson) onCreateLesson();
+    });
+    connect(reportButton, &QPushButton::clicked, this, [this]() {
+        if (onReport)
+            onReport(groupBox_->currentData().toString(), subjectBox_->currentData().toString());
     });
 
     connect(table_, &QTableWidget::cellClicked, this, &AttendancePage::onCellClicked);
@@ -100,8 +105,8 @@ void AttendancePage::showGroup(const QString& group) {
 }
 
 void AttendancePage::refresh() {
-    const QString previousGroup = comboValue(groupBox_);
-    const QString previousSubject = comboValue(subjectBox_);
+    const QString previousGroup = groupBox_->currentData().toString();
+    const QString previousSubject = subjectBox_->currentData().toString();
 
     // Обновляем список групп, стараясь оставить выбранной прежнюю группу.
     {
@@ -119,7 +124,7 @@ void AttendancePage::refresh() {
         subjectBox_->clear();
         subjectBox_->addItem(QStringLiteral("Все предметы"), QString());
 
-        const QString group = comboValue(groupBox_);
+        const QString group = groupBox_->currentData().toString();
         QStringList subjects;
         for (const Lesson& lesson : database_.lessons()) {
             if (lesson.group == group && !subjects.contains(lesson.discipline))
@@ -136,8 +141,8 @@ void AttendancePage::refresh() {
 }
 
 void AttendancePage::updateTable() {
-    const QString group = comboValue(groupBox_);
-    const QString subject = comboValue(subjectBox_);
+    const QString group = groupBox_->currentData().toString();
+    const QString subject = subjectBox_->currentData().toString();
 
     // Собираем студентов выбранной группы.
     students_.clear();
