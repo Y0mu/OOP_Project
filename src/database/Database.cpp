@@ -85,15 +85,6 @@ bool saveRows(QSqlQuery& query, const QString& sql, const QVector<T>& items, Bin
     return true;
 }
 
-// Проверяет, есть ли у таблицы lessons указанный столбец.
-bool lessonsHasColumn(QSqlQuery& query, const QString& column) {
-    if (!query.exec(QStringLiteral("PRAGMA table_info(lessons)"))) return false;
-    while (query.next()) {
-        if (query.value(1).toString() == column) return true;
-    }
-    return false;
-}
-
 } // namespace
 
 Database& Database::instance() {
@@ -142,28 +133,6 @@ bool Database::open(const QString& path) {
             return fail(QStringLiteral("Ошибка базы данных: ") + query.lastError().text());
         }
     }
-
-    // Пересобираем старую таблицу занятий под новую схему:
-    // убираем столбцы topic и teacher_id, сохраняя сами занятия.
-    const bool hasTopic = lessonsHasColumn(query, QStringLiteral("topic"));
-    const bool hasTeacher = lessonsHasColumn(query, QStringLiteral("teacher_id"));
-    if (hasTopic || hasTeacher) {
-        query.exec(QStringLiteral("PRAGMA foreign_keys = OFF"));
-        database.transaction();
-        query.exec(QStringLiteral("CREATE TABLE lessons_new (id INTEGER PRIMARY KEY,"
-                                  " date TEXT NOT NULL, discipline TEXT NOT NULL,"
-                                  " type TEXT NOT NULL, group_number TEXT NOT NULL)"));
-        query.exec(QStringLiteral("INSERT INTO lessons_new (id, date, discipline, type, group_number)"
-                                  " SELECT id, date, discipline, type, group_number FROM lessons"));
-        query.exec(QStringLiteral("DROP TABLE lessons"));
-        query.exec(QStringLiteral("ALTER TABLE lessons_new RENAME TO lessons"));
-        query.exec(QStringLiteral("CREATE INDEX IF NOT EXISTS idx_lessons_group"
-                                  " ON lessons(group_number, date)"));
-        database.commit();
-        query.exec(QStringLiteral("PRAGMA foreign_keys = ON"));
-    }
-    // Таблица преподавателей больше не нужна.
-    query.exec(QStringLiteral("DROP TABLE IF EXISTS teachers"));
 
     // Читаем все данные из базы в память.
     return load();

@@ -24,7 +24,7 @@ QPushButton#Primary:hover { background: #52A600; }
 QPushButton#Nav { text-align: left; padding: 10px 16px; border: none; border-radius: 0; background: transparent; }
 QPushButton#Nav:hover { background: #ECEFF1; }
 QPushButton#Nav:checked { background: #EFF8E3; font-weight: 600; }
-QLineEdit, QComboBox, QDateEdit, QTableWidget { background: #FFFFFF; border: 1px solid #CBD2D8; }
+QLineEdit, QComboBox, QTableWidget { background: #FFFFFF; border: 1px solid #CBD2D8; }
 QComboBox QAbstractItemView { background: #FFFFFF; selection-background-color: #EFF8E3; selection-color: #2C3238; }
 QTableWidget { gridline-color: #E5E8EB; alternate-background-color: #F7F8F9; selection-background-color: #EFF8E3; selection-color: #2C3238; }
 QHeaderView { background: #F0F2F4; }

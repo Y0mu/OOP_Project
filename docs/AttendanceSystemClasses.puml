@@ -125,7 +125,7 @@ Person <|-- Student
 
 ' ---------- Композиция / агрегация ----------
 MainWindow "1" *--> "1" AttendancePage
-MainWindow "1" *--> "1..3" CrudPage
+MainWindow "1" *--> "2" CrudPage
 MainWindow "1" o--> "1" Database : database_
 MainWindow ..> GroupReportRow : buildGroupReport()
 

@@ -14,9 +14,7 @@ LessonType lessonTypeFromString(const QString& value) {
     const QString text = value.trimmed().toLower();
     if (text == QStringLiteral("lecture")) return LessonType::Lecture;
     if (text == QStringLiteral("seminar")) return LessonType::Seminar;
-    // Для лабораторной работы допускаем короткое написание "lab".
-    if (text == QStringLiteral("laboratory") || text == QStringLiteral("lab"))
-        return LessonType::Laboratory;
+    if (text == QStringLiteral("laboratory")) return LessonType::Laboratory;
     throw std::invalid_argument("Неизвестный тип занятия.");
 }
 
@@ -35,11 +33,8 @@ QString toString(AttendanceStatus status) {
 AttendanceStatus attendanceStatusFromString(const QString& value) {
     const QString text = value.trimmed().toLower();
     if (text == QStringLiteral("present")) return AttendanceStatus::Present;
-    // Кроме полных названий понимаем короткие "excused" и "unexcused".
-    if (text == QStringLiteral("absent_excused") || text == QStringLiteral("excused"))
-        return AttendanceStatus::AbsentExcused;
-    if (text == QStringLiteral("absent_unexcused") || text == QStringLiteral("unexcused"))
-        return AttendanceStatus::AbsentUnexcused;
+    if (text == QStringLiteral("absent_excused")) return AttendanceStatus::AbsentExcused;
+    if (text == QStringLiteral("absent_unexcused")) return AttendanceStatus::AbsentUnexcused;
     throw std::invalid_argument("Неизвестный статус посещаемости.");
 }
 

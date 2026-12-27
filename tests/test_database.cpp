@@ -3,8 +3,6 @@
 #include <gtest/gtest.h>
 #include <QCoreApplication>
 #include <QDate>
-#include <QSqlDatabase>
-#include <QSqlQuery>
 #include <QTemporaryDir>
 
 using namespace attendance;
@@ -133,75 +131,6 @@ TEST_F(DatabaseTest, RejectsFutureLessonDate) {
                               QStringLiteral("101")));
     EXPECT_FALSE(db.lastError().isEmpty());
     EXPECT_EQ(db.lessons().size(), 1);
-}
-
-TEST(DatabaseMigrationTest, RebuildsOldLessonsTable) {
-    QTemporaryDir dir;
-    ASSERT_TRUE(dir.isValid());
-    const QString path = dir.filePath(QStringLiteral("old.db"));
-
-    // Создаём базу со старой схемой: у занятия были тема и преподаватель.
-    {
-        QSqlDatabase old = QSqlDatabase::addDatabase(QStringLiteral("QSQLITE"),
-                                                      QStringLiteral("old"));
-        old.setDatabaseName(path);
-        ASSERT_TRUE(old.open());
-        QSqlQuery query(old);
-        ASSERT_TRUE(query.exec(QStringLiteral(
-            "CREATE TABLE teachers (id INTEGER PRIMARY KEY, full_name TEXT NOT NULL,"
-            " department TEXT NOT NULL, position TEXT NOT NULL)")));
-        ASSERT_TRUE(query.exec(QStringLiteral(
-            "CREATE TABLE students (id INTEGER PRIMARY KEY, full_name TEXT NOT NULL,"
-            " group_number TEXT NOT NULL)")));
-        ASSERT_TRUE(query.exec(QStringLiteral(
-            "CREATE TABLE subjects (id INTEGER PRIMARY KEY, name TEXT NOT NULL)")));
-        ASSERT_TRUE(query.exec(QStringLiteral(
-            "CREATE TABLE lessons (id INTEGER PRIMARY KEY, date TEXT NOT NULL,"
-            " discipline TEXT NOT NULL, topic TEXT NOT NULL, type TEXT NOT NULL,"
-            " group_number TEXT NOT NULL, teacher_id INTEGER)")));
-        ASSERT_TRUE(query.exec(QStringLiteral(
-            "CREATE TABLE attendance (student_id INTEGER NOT NULL, lesson_id INTEGER NOT NULL,"
-            " status TEXT NOT NULL, PRIMARY KEY (student_id, lesson_id))")));
-        ASSERT_TRUE(query.exec(QStringLiteral(
-            "INSERT INTO teachers (id, full_name, department, position)"
-            " VALUES (1, 'Иванов', 'Кафедра', 'Доцент')")));
-        ASSERT_TRUE(query.exec(QStringLiteral(
-            "INSERT INTO students (id, full_name, group_number) VALUES (1, 'Петров', '101')")));
-        ASSERT_TRUE(query.exec(QStringLiteral(
-            "INSERT INTO subjects (id, name) VALUES (1, 'Математика')")));
-        ASSERT_TRUE(query.exec(QStringLiteral(
-            "INSERT INTO lessons (id, date, discipline, topic, type, group_number, teacher_id)"
-            " VALUES (1, '2024-01-10', 'Математика', 'Тема', 'lecture', '101', 1)")));
-        ASSERT_TRUE(query.exec(QStringLiteral(
-            "INSERT INTO attendance (student_id, lesson_id, status) VALUES (1, 1, 'present')")));
-    }
-    QSqlDatabase::removeDatabase(QStringLiteral("old"));
-
-    Database& db = Database::instance();
-    ASSERT_TRUE(db.open(path));
-    ASSERT_EQ(db.lessons().size(), 1);
-    EXPECT_EQ(db.lessons()[0].discipline, QStringLiteral("Математика"));
-    EXPECT_EQ(db.lessons()[0].group, QStringLiteral("101"));
-    EXPECT_TRUE(db.lessons()[0].type == LessonType::Lecture);
-    EXPECT_TRUE(db.hasAttendance(1, 1));
-
-    // После миграции занятие сохраняется уже без столбцов topic и teacher_id.
-    EXPECT_TRUE(db.addLesson(QStringLiteral("11.01.2024"), QStringLiteral("Математика"),
-                             LessonType::Seminar, QStringLiteral("101")));
-
-    // Таблицы преподавателей в базе больше нет.
-    {
-        QSqlDatabase verify = QSqlDatabase::addDatabase(QStringLiteral("QSQLITE"),
-                                                        QStringLiteral("verify"));
-        verify.setDatabaseName(path);
-        ASSERT_TRUE(verify.open());
-        QSqlQuery query(verify);
-        ASSERT_TRUE(query.exec(QStringLiteral(
-            "SELECT count(*) FROM sqlite_master WHERE type='table' AND name='teachers'")));
-        ASSERT_TRUE(query.next());
-        EXPECT_EQ(query.value(0).toInt(), 0);
-    }
-    QSqlDatabase::removeDatabase(QStringLiteral("verify"));
 }
 
 int main(int argc, char** argv) {

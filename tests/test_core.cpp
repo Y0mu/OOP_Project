@@ -35,8 +35,6 @@ TEST(EnumTest, RoundTrip) {
                 AttendanceStatus::AbsentExcused);
     EXPECT_TRUE(attendanceStatusFromString(toString(AttendanceStatus::AbsentUnexcused)) ==
                 AttendanceStatus::AbsentUnexcused);
-    EXPECT_TRUE(attendanceStatusFromString(QStringLiteral("excused")) ==
-                AttendanceStatus::AbsentExcused);
 }
 
 TEST(EnumTest, RejectsUnknown) {

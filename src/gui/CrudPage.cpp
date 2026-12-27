@@ -13,7 +13,6 @@ namespace attendance::gui {
 CrudPage::CrudPage(const QString& title, const QStringList& columns, QWidget* parent)
     : QWidget(parent) {
     setObjectName("Page");
-    setWindowTitle(title);
 
     QVBoxLayout* root = new QVBoxLayout(this);
     root->setContentsMargins(24, 20, 24, 20);
