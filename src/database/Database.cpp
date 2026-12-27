@@ -88,8 +88,8 @@ bool saveRows(QSqlQuery& query, const QString& sql, const QVector<T>& items, Bin
 } // namespace
 
 Database& Database::instance() {
-    // Статический локальный объект создаётся один раз при первом обращении.
-    static Database database;
+    // Реализация паттерна Singleton 
+    static Database database;   // создаётся ОДИН раз при первом вызове
     return database;
 }
 

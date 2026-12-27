@@ -20,6 +20,8 @@ class MainWindow {
     - database_ : Database&
     - stack_ : QStackedWidget*
     - attendance_ : AttendancePage*
+    - studentsPage_ : CrudPage*
+    - subjectsPage_ : CrudPage*
     - navButtons_ : QVector<QPushButton*>
     + MainWindow(database, parent)
     + refreshAll()
